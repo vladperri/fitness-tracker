@@ -672,7 +672,8 @@
   .nav-ai{color:var(--accent)}
   .nav-ai svg{fill:currentColor;stroke:none;width:23px;height:23px}
 
-  .ai{position:fixed;inset:0;z-index:320;display:none;flex-direction:column;background:var(--bg)}
+  /* над холодильником (330), статистикою й профілем: ШІ відкривається з меню звідусіль */
+  .ai{position:fixed;inset:0;z-index:335;display:none;flex-direction:column;background:var(--bg)}
   .ai.open{display:flex}
   .ai-hd{flex:none;display:flex;align-items:center;gap:11px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
     border-bottom:1px solid var(--line);background:var(--bg)}
@@ -927,7 +928,7 @@
     color:var(--ink2);font-size:15px;cursor:pointer;flex:none;line-height:1;font-family:inherit;padding:0}
   .fr-body{flex:1;overflow-y:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));
     max-width:480px;margin:0 auto;width:100%}
-  .fr-foot{flex:none;padding:10px 16px calc(84px + env(safe-area-inset-bottom));
+  .fr-foot{flex:none;padding:10px 16px calc(96px + env(safe-area-inset-bottom));
     border-top:1px solid var(--line);max-width:480px;margin:0 auto;width:100%}
 
   .fr-item{display:flex;align-items:center;gap:11px;padding:12px 14px;background:var(--card);
@@ -3058,7 +3059,7 @@
     });
 
     if(!FR.length && !frAsk.length && !frBusyN){
-      h += '<div class="mn-empty">Поки порожньо.<br>Натисни «Додати продукти» і зніми те, що лежить у холодильнику — я розпізнаю назву й КБЖВ.</div>';
+      h += '<div class="mn-empty">Поки порожньо.<br>Натисни «Фото пачкою» і зніми те, що лежить у холодильнику — я розпізнаю назву й КБЖВ.</div>';
     }
 
     FR.forEach(function(x, i){
@@ -3131,8 +3132,10 @@
     });
   }
 
+  // Закриває всі розділи-оверлеї, включно з холодильником: раніше він
+  // лишався відкритим, і з нього меню нікуди не вело.
   function closePages(){
-    [pgStats, pgProfile].forEach(function(el){
+    [pgStats, pgProfile, frEl].forEach(function(el){
       el.classList.remove("open"); el.setAttribute("aria-hidden", "true");
     });
   }
@@ -3365,6 +3368,8 @@
   }
 
   function frOpen(){
+    // відкрили не з меню (кнопка в блоці їжі) — меню однаково показує холодильник
+    if(typeof setNav === "function"){ closePages(); setNav("fridge"); }
     frEl.classList.add("open"); frEl.setAttribute("aria-hidden","false");
     document.body.classList.add("noscroll");
     frPaint();
@@ -3841,7 +3846,8 @@
   }
   function aiClose(){
     aiEl.classList.remove("open"); aiEl.setAttribute("aria-hidden","true");
-    document.body.classList.remove("noscroll");
+    // під чатом міг лишитись розділ (холодильник, статистика) — тоді сторінка й далі не скролиться
+    document.body.classList.toggle("noscroll", typeof curView !== "undefined" && curView !== "home");
   }
 
   aiFab.addEventListener("click", function(){ aiOpen(); });
