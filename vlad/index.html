@@ -556,17 +556,49 @@
   .hw-tile .k{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
   .hw-tile .v{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-top:5px;line-height:1}
   .hw-tile .v small{font-size:12px;color:var(--muted);font-weight:700;margin-left:2px}
-  .hw-hr .v{color:#FF6B81}
-  .hw-steps .v{color:var(--accent)}
-
-  .hw-wk{margin-top:12px;background:var(--accent-dim);border:1px solid rgba(250,226,8,.3);
-    border-radius:16px;padding:14px}
-  .hw-wk-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
-  .hw-wk-name{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
-  .hw-wk-time{font-size:12px;color:var(--muted);font-weight:600;flex:none}
-  .hw-wk-row{display:flex;gap:16px;flex-wrap:wrap}
-  .hw-wk-row div{font-size:12.5px;color:var(--ink2);font-weight:600}
-  .hw-wk-row b{display:block;font-size:17px;font-weight:800;color:var(--ink);margin-top:2px;letter-spacing:-.01em}
+  /* Колір лише за змістом: жовтий — частка тренувань у смужці,
+     зелений — значок завершеного тренування. Рожевого пульсу й жовтих
+     кроків у палітрі референсу немає. */
+  .hw-lbl{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:800;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:18px 0 9px}
+  .hw-lbl:first-child{margin-top:2px}
+  .hw-lbl span{letter-spacing:0;text-transform:none;font-size:12px;font-weight:700;color:var(--ink2)}
+  .hw-wk{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:16px;
+    padding:12px 13px}
+  .hw-wk + .hw-wk{margin-top:8px}
+  .hw-wk-ic{width:40px;height:40px;border-radius:999px;background:var(--raised);color:var(--ok);
+    flex:none;display:grid;place-items:center}
+  .hw-wk-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+  .hw-wk-t{flex:1;min-width:0}
+  .hw-wk-t b{display:block;font-size:15px;font-weight:700}
+  .hw-wk-t span{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;
+    font-variant-numeric:tabular-nums}
+  .hw-wk-v{flex:none;text-align:right}
+  .hw-hrt{width:11px;height:11px;fill:currentColor;vertical-align:-1px;margin-right:4px}
+  .hw-wk-v b{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums}
+  .hw-wk-v span{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:3px;
+    font-variant-numeric:tabular-nums}
+  .hw-out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hw-out div{background:var(--card2);border-radius:14px;padding:11px 12px}
+  .hw-out b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums}
+  .hw-out span{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:3px}
+  .hw-hrl{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:10px}
+  .hw-hrl b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+  .hw-mix{margin-top:14px}
+  .hw-mix-r + .hw-mix-r{margin-top:11px}
+  .hw-mix-h{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;
+    color:var(--muted);margin-bottom:6px;font-variant-numeric:tabular-nums}
+  .hw-mix-h b{color:var(--ink2);font-weight:700}
+  .hw-mix-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--raised)}
+  .hw-mix-bar i{display:block;height:100%;background:var(--accent)}
+  .hw-legend{display:flex;gap:16px;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:11px}
+  .hw-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;
+    vertical-align:1px;background:var(--raised)}
+  .hw-legend i.w{background:var(--accent)}
+  .hw-warn{font-size:12px;color:var(--warn);font-weight:600;line-height:1.45;margin-top:10px}
   .hw-note{font-size:11.5px;color:#79797F;margin-top:10px;line-height:1.4}
   :root{--ai-on:#000;--ai-soft:var(--accent-dim);--ai-ink2:var(--ink2)}
 
@@ -2190,9 +2222,35 @@
 
   function hwNum(v){
     if(v == null || v === "") return null;
-    var n = parseFloat(String(v).replace(",", "."));
+    var n = parseFloat(String(v).replace(/[\s\u00A0\u202F]/g, "").replace(",", "."));
     return isNaN(n) ? null : n;
   }
+  // iOS віддає тип англійською або українською залежно від мови
+  // телефону. Порядок важливий: «функціональне силове» перевіряємо раніше
+  // за «силове», «біг у приміщенні» — раніше за «біг».
+  var HW_IC_STR = '<svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>';
+  var HW_IC_CAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>';
+  var HW_IC_ANY = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+  var HW_TYPES = [
+    [/functional|функціон/i,                    "func",  "Функціональне",  HW_IC_STR],
+    [/strength|силов/i,                         "str",   "Силове",         HW_IC_STR],
+    [/core|\bкор/i,                             "core",  "Кор",            HW_IC_STR],
+    [/indoor ?run|біг.*приміщ|біг.*зал/i,       "irun",  "Біг у залі",     HW_IC_CAR],
+    [/run|біг/i,                                "run",   "Біг",            HW_IC_CAR],
+    [/indoor ?walk|ходьба.*приміщ|ходьба.*зал/i,"iwalk", "Ходьба в залі",  HW_IC_CAR],
+    [/walk|ходьба/i,                            "walk",  "Ходьба",         HW_IC_CAR],
+    [/elliptic|орбітр|еліпт/i,                  "ell",   "Орбітрек",       HW_IC_CAR],
+    [/high.?intensity|hiit|інтервал/i,          "hiit",  "HIIT",           HW_IC_CAR],
+    [/cool ?down|заминк/i,                      "cool",  "Заминка",        HW_IC_ANY],
+    [/cycl|велос/i,                             "cyc",   "Велосипед",      HW_IC_CAR]
+  ];
+  function hwType(raw){
+    var t = String(raw || "").trim();
+    for(var i = 0; i < HW_TYPES.length; i++)
+      if(HW_TYPES[i][0].test(t)) return { key:HW_TYPES[i][1], label:HW_TYPES[i][2], icon:HW_TYPES[i][3] };
+    return { key:"x:" + t.toLowerCase(), label:t || "Тренування", icon:HW_IC_ANY };
+  }
+
   function hwFmt(v, dec){
     var n = hwNum(v); if(n == null) return null;
     return dec ? n.toFixed(dec) : String(Math.round(n));
@@ -2218,40 +2276,132 @@
       return;
     }
 
-    var h = c.h || {}, html = "";
+    var h = c.h || {}, ws = c.w || [], N = hwNum;
+    var day = { steps: N(hwVal(h,"steps")), km: N(hwVal(h,"distanceKm")),
+                kcal: N(hwVal(h,"activeKcal")), hr: N(hwVal(h,"hrAvg")),
+                rest: N(hwVal(h,"restingHR")), walk: N(hwVal(h,"walkingHR")) };
 
-    var tiles = [
-      ["hw-steps", "Кроки",     hwFmt(hwVal(h,"steps")),                 ""],
-      ["",          "Дистанція", hwFmt(hwVal(h,"distanceKm"), 2),         "км"],
-      ["",          "Активні",   hwFmt(hwVal(h,"activeKcal")),            "ккал"],
-      ["hw-hr",     "Пульс сер.",hwFmt(hwVal(h,"hrAvg")),                 "уд"]
-    ].filter(function(t){ return t[2] != null; });
+    // Поле, якого в записі немає зовсім, — це старий формат шорткату:
+    // тоді «поза тренуванням» для цієї метрики не рахуємо. Поле є, але
+    // порожнє — це нуль (силове без дистанції).
+    function wNum(w, k){ var v = w ? w[k] : null; if(v == null) return null; var n = N(v); return n == null ? 0 : n; }
 
-    if(tiles.length){
-      html += '<div class="hw-grid">';
-      tiles.forEach(function(t){
-        html += '<div class="hw-tile '+t[0]+'"><div class="k">'+t[1]+'</div>'
-              + '<div class="v">'+t[2]+(t[3]?'<small>'+t[3]+'</small>':'')+'</div></div>';
+    // Два силових за день — один рядок: групуємо за типом.
+    var groups = [], byKey = {};
+    ws.forEach(function(w){
+      var t = hwType(hwVal(w,"type")), g = byKey[t.key];
+      if(!g){
+        g = byKey[t.key] = { label:t.label, icon:t.icon, min:0, kcal:0, steps:0, km:0,
+          hrSum:0, hrMin:0, hrMax:null, starts:[], okK:true, okS:true, okD:true };
+        groups.push(g);
+      }
+      var m = N(hwVal(w,"durationMin")) || 0, k = wNum(w,"kcal"), st = wNum(w,"steps"),
+          d = wNum(w,"distanceKm"), ha = N(hwVal(w,"hrAvg")), hm = N(hwVal(w,"hrMax"));
+      g.min += m;
+      if(k == null) g.okK = false; else g.kcal += k;
+      if(st == null) g.okS = false; else g.steps += st;
+      if(d == null) g.okD = false; else g.km += d;
+      if(ha != null && m > 0){ g.hrSum += ha * m; g.hrMin += m; }
+      if(hm != null) g.hrMax = Math.max(g.hrMax || 0, hm);
+      var clk = /T(\d{2}):(\d{2})/.exec(String(hwVal(w,"start") || ""));
+      if(clk) g.starts.push(clk[1] + ":" + clk[2]);
+    });
+
+    var tw = { min:0, kcal:0, steps:0, km:0, okK:true, okS:true, okD:true };
+    groups.forEach(function(g){
+      tw.min += g.min; tw.kcal += g.kcal; tw.steps += g.steps; tw.km += g.km;
+      if(!g.okK) tw.okK = false; if(!g.okS) tw.okS = false; if(!g.okD) tw.okD = false;
+    });
+
+    // «Поза тренуванням» = день мінус тренування. Якщо тренування
+    // вийшло більшим за день, це неузгоджені дані — показуємо прочерк,
+    // а не нуль, який виглядав би як правда.
+    var bad = false;
+    function rest(dv, wv, ok){
+      if(dv == null || !ok) return null;
+      var r = dv - wv;
+      if(r < -Math.max(1, dv * 0.02)){ bad = true; return NaN; }
+      return Math.max(0, r);
+    }
+    var out = { kcal: rest(day.kcal, tw.kcal, tw.okK), steps: rest(day.steps, tw.steps, tw.okS),
+                km: rest(day.km, tw.km, tw.okD) };
+
+    var int = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
+    var km = function(v){ return (Math.round(v * 10) / 10).toFixed(1); };
+    var dur = function(m){ m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + " год " + (m % 60) + " хв" : m + " хв"; };
+    var cell = function(v, fmtF){ return v == null ? null : (isNaN(v) ? "—" : fmtF(v)); };
+    var html = "";
+
+    if(groups.length){
+      html += '<div class="hw-lbl">Тренування<span>· ' + dur(tw.min) + '</span></div>';
+      groups.forEach(function(g){
+        var bits = [];
+        if(g.starts.length) bits.push(g.starts.join(", "));
+        // Дистанція має сенс лише для кардіо: на силовому це ходьба між
+        // тренажерами, шум, який ще й переносить рядок.
+        if(g.icon !== HW_IC_STR && g.km > 0.05) bits.push(km(g.km) + " км");
+        if(g.hrMin) bits.push('<svg class="hw-hrt" viewBox="0 0 24 24" aria-label="пульс"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'
+                              + Math.round(g.hrSum / g.hrMin) + (g.hrMax ? " / " + Math.round(g.hrMax) : ""));
+        html += '<div class="hw-wk"><div class="hw-wk-ic">' + g.icon + '</div>'
+              + '<div class="hw-wk-t"><b>' + esc(g.label) + '</b><span>' + bits.join(" · ") + '</span></div>'
+              + '<div class="hw-wk-v"><b>' + (g.min < 100 ? Math.round(g.min) + " хв" : dur(g.min)) + '</b>'
+              + (g.okK ? '<span>' + int(g.kcal) + ' ккал</span>' : '') + '</div></div>';
       });
-      html += '</div>';
+
+      var oc = [[cell(out.steps, int), "кроків"], [cell(out.km, km), "км"], [cell(out.kcal, int), "ккал"]]
+        .filter(function(x){ return x[0] != null; });
+      html += '<div class="hw-lbl">Поза тренуванням</div>';
+      if(oc.length){
+        html += '<div class="hw-out">' + oc.map(function(x){
+          return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join("") + '</div>';
+      }
     }
 
-    (c.w || []).forEach(function(w){
-      var dur = hwFmt(hwVal(w,"durationMin")), kc = hwFmt(hwVal(w,"kcal")),
-          ha = hwFmt(hwVal(w,"hrAvg")), hm = hwFmt(hwVal(w,"hrMax"));
-      var t = hwVal(w,"start") || "";
-      var clock = /T(\d{2}):(\d{2})/.exec(t);
-      html += '<div class="hw-wk">'
-            +   '<div class="hw-wk-top"><span class="hw-wk-name">'
-            +      (hwVal(w,"type") || "Тренування") + '</span>'
-            +      (clock ? '<span class="hw-wk-time">'+clock[1]+':'+clock[2]+'</span>' : '')
-            +   '</div><div class="hw-wk-row">'
-            +   (dur ? '<div>Тривалість<b>'+dur+' хв</b></div>' : '')
-            +   (kc  ? '<div>Калорії<b>'+kc+'</b></div>' : '')
-            +   (ha  ? '<div>Пульс сер.<b>'+ha+'</b></div>' : '')
-            +   (hm  ? '<div>Пульс макс.<b>'+hm+'</b></div>' : '')
-            +   '</div></div>';
-    });
+    // Пульс у спокої й при ходьбі — це і є пульс поза тренуванням.
+    // У день із тренуваннями він під своїм розділом, без них — під підсумком.
+    var hrl = [];
+    if(day.rest != null) hrl.push('у спокої <b>' + Math.round(day.rest) + '</b>');
+    if(day.walk != null) hrl.push('при ходьбі <b>' + Math.round(day.walk) + '</b>');
+    var hrHtml = hrl.length ? '<div class="hw-hrl">Пульс ' + hrl.join(" · ") + '</div>' : '';
+    if(groups.length) html += hrHtml;
+    if(groups.length && !oc.length && !hrl.length)
+      html += '<div class="hw-empty">Шорткат ще старого формату — розбивка зʼявиться після оновлення.</div>';
+
+    var tiles = [
+      ["Кроки",      day.steps == null ? null : int(day.steps), ""],
+      ["Дистанція",  day.km == null ? null : km(day.km),        "км"],
+      ["Активні",    day.kcal == null ? null : int(day.kcal),   "ккал"],
+      ["Пульс сер.", day.hr == null ? null : Math.round(day.hr), "уд"]
+    ].filter(function(t){ return t[1] != null; });
+
+    if(tiles.length){
+      if(groups.length) html += '<div class="hw-lbl">Разом за день</div>';
+      html += '<div class="hw-grid">' + tiles.map(function(t){
+        return '<div class="hw-tile"><div class="k">' + t[0] + '</div><div class="v">' + t[1]
+             + (t[2] ? '<small>' + t[2] + '</small>' : '') + '</div></div>'; }).join("") + '</div>';
+    }
+    if(!groups.length) html += hrHtml;
+
+    // Склад дня: тренування + поза = разом. Смужка показує саме це додавання.
+    if(groups.length){
+      var mix = [];
+      if(day.kcal && out.kcal != null && !isNaN(out.kcal))
+        mix.push(["Активні ккал", tw.kcal, out.kcal, int]);
+      if(day.steps && out.steps != null && !isNaN(out.steps))
+        mix.push(["Кроки", tw.steps, out.steps, int]);
+      if(mix.length){
+        html += '<div class="hw-mix">' + mix.map(function(m){
+          var all = m[1] + m[2], pct = all ? Math.round(m[1] / all * 100) : 0;
+          return '<div class="hw-mix-r"><div class="hw-mix-h"><span>' + m[0] + '</span><b>'
+               + m[3](m[1]) + ' + ' + m[3](m[2]) + '</b></div>'
+               + '<div class="hw-mix-bar"><i style="width:' + pct + '%"></i></div></div>';
+        }).join("") + '<div class="hw-legend"><span><i class="w"></i>тренування</span>'
+                    + '<span><i></i>поза тренуванням</span></div></div>';
+      }
+    }
+
+    if(bad) html += '<div class="hw-warn">Тренування вийшло більшим за весь день — схоже, шорткат рахує '
+                  + 'кроки чи дистанцію з різних джерел. Перевір фільтр Source.</div>';
 
     if(!html) html = '<div class="hw-empty">Запис за цей день є, але всі значення порожні. '
                    + 'Зазвичай це означає, що годинник того дня не писав даних.</div>';
