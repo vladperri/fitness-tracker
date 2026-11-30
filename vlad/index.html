@@ -453,7 +453,6 @@
   .tmr{position:fixed;inset:0;z-index:300;background:var(--bg);display:none;
     flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom))}
   .tmr.open{display:flex}
-  .tmr.rest{background:#06140D}
 
   .tmr-top{display:flex;align-items:center;gap:12px;flex:none}
   .tmr-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);
@@ -462,8 +461,9 @@
   .tmr-prog i{display:block;height:100%;background:var(--accent);width:0;border-radius:3px;transition:width .3s}
   .tmr-count{font-size:12px;font-weight:700;color:var(--muted);flex:none;
     font-variant-numeric:tabular-nums;text-align:right;line-height:1.15}
-  .tmr-count u{display:none;text-decoration:none;color:var(--accent);font-size:15px;font-weight:800}
-  .tmr.rest .tmr-count u{color:var(--ok)}
+  .tmr-count u{display:none;text-decoration:none;font-size:15px;font-weight:800}
+  .tmr-count u{color:var(--ok)}
+  .tmr.rest .tmr-count u{color:var(--rest)}
   .tmr.away .tmr-count u{display:block}
 
   .tmr-list{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
@@ -476,7 +476,6 @@
   .tl-card{background:var(--card);border:1px solid var(--line2);border-radius:22px;
     padding:18px 16px 16px;margin:4px 0 10px;display:flex;flex-direction:column;
     align-items:center;text-align:center;gap:4px;scroll-margin:14px}
-  .tmr.rest .tl-card{border-color:rgba(3,217,100,.28);background:#0C1A11}
 
   .tl-sec{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
     color:var(--muted);margin:14px 2px 7px}
@@ -497,8 +496,8 @@
   .tl-dots i{width:5px;height:5px;border-radius:50%;background:var(--line2)}
   .tl-dots i.on{background:var(--accent)}
   .tl-row.done .tl-dots i.on{background:var(--ok)}
-  .tmr-phase{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-  .tmr.rest .tmr-phase{color:var(--ok)}
+  .tmr-phase{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ok)}
+  .tmr.rest .tmr-phase{color:var(--rest)}
   .tmr-name{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:6px;
     max-width:320px}
   .tmr-meta{font-size:18px;color:var(--ink);font-weight:600;margin-top:6px;line-height:1.3;max-width:340px}
@@ -507,9 +506,9 @@
   .tmr-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
   .tmr-ring circle{fill:none;stroke-width:9;stroke-linecap:round}
   .tmr-ring .trk{stroke:var(--card2)}
-  .tmr-ring .bar{stroke:var(--accent);stroke-dasharray:691.15;stroke-dashoffset:0;
+  .tmr-ring .bar{stroke:var(--ok);stroke-dasharray:691.15;stroke-dashoffset:0;
     transition:stroke-dashoffset .25s linear}
-  .tmr.rest .tmr-ring .bar{stroke:var(--ok)}
+  .tmr.rest .tmr-ring .bar{stroke:var(--rest)}
   .tmr-time{position:absolute;inset:0;display:grid;place-items:center;font-size:35px;font-weight:800;
     letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 
@@ -723,12 +722,27 @@
   .ex-watch svg{width:13px;height:13px;flex:none}
   .ex-watch u{text-decoration:none;font-weight:600;color:var(--muted);font-size:10.5px}
 
-  .tmr-watch{display:none;align-items:center;gap:8px;margin-top:9px;padding:10px 14px;
-    background:var(--accent-dim);border:1px solid var(--accent);border-radius:14px;max-width:330px;
-    font-size:12.8px;font-weight:600;color:var(--ink);line-height:1.35;text-align:left}
-  .tmr-watch.on{display:flex}
-  .tmr-watch svg{width:16px;height:16px;flex:none;color:var(--accent)}
-  .tmr-watch u{text-decoration:none;color:var(--muted);font-weight:600}
+  /* режим годинника — горить увесь час, поки йде тренування.
+     Зелений із пульсом: годинник пише. Жовтий: треба щось зробити з ним. */
+  .tmr-wm{display:flex;align-items:center;gap:11px;margin:14px auto 0;padding:7px 16px 7px 7px;
+    border-radius:999px;background:rgba(3,217,100,.12);border:1px solid rgba(3,217,100,.32);
+    max-width:100%;min-width:0;text-align:left}
+  .tmr-wm-dot{position:relative;width:32px;height:32px;border-radius:50%;flex:none;
+    display:grid;place-items:center;background:var(--ok);color:#000}
+  .tmr-wm-dot svg{width:17px;height:17px}
+  .tmr-wm-dot::after{content:"";position:absolute;inset:0;border-radius:50%;
+    border:2px solid var(--ok);animation:wmPulse 1.8s ease-out infinite}
+  @keyframes wmPulse{from{transform:scale(1);opacity:.75}to{transform:scale(1.75);opacity:0}}
+  .tmr-wm-t{min-width:0}
+  .tmr-wm-t b{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.01em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tmr-wm-t u{display:block;text-decoration:none;font-size:11.5px;font-weight:600;color:var(--ink2);
+    margin-top:1px;line-height:1.3}
+  .tmr-wm-t u:empty{display:none}
+  .tmr-wm.swap{background:var(--accent-dim);border-color:rgba(250,226,8,.5)}
+  .tmr-wm.swap .tmr-wm-dot{background:var(--accent)}
+  .tmr-wm.swap .tmr-wm-dot::after{border-color:var(--accent)}
+  @media (prefers-reduced-motion:reduce){ .tmr-wm-dot::after{animation:none;opacity:0} }
 
   /* відкритий таймер — аркуш із заокругленим верхом, як міні-бар */
   .tmr.open:not(.mini){top:calc(env(safe-area-inset-top) + 6px);bottom:0;height:auto;
@@ -760,16 +774,16 @@
   .tmr.mini .tmr-grab,.tmr.mini .tmr-top,.tmr.mini .tmr-list,.tmr.mini .tmr-ctl{display:none}
   .tmr.mini .tmr-mini{display:block}
 
-  .tmr-mini-prog{position:absolute;top:0;left:0;height:3px;background:var(--accent);
+  .tmr-mini-prog{position:absolute;top:0;left:0;height:3px;background:var(--ok);
     border-radius:0 3px 3px 0;transition:width .3s}
-  .tmr.rest .tmr-mini-prog{background:var(--ok)}
+  .tmr.rest .tmr-mini-prog{background:var(--rest)}
   .tmr-mini-row{display:flex;align-items:center;gap:12px;height:62px;padding:0 14px 0 18px;cursor:pointer}
   .tmr-mini-txt{flex:1;min-width:0}
   .tmr-mini-txt b{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tmr-mini-txt span{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;
-    text-transform:uppercase;color:var(--accent);margin-top:2px}
-  .tmr.rest .tmr-mini-txt span{color:var(--ok)}
+    text-transform:uppercase;color:var(--ok);margin-top:2px}
+  .tmr.rest .tmr-mini-txt span{color:var(--rest)}
   .tmr-mini-time{font-size:20px;font-weight:800;letter-spacing:-.02em;flex:none;
     font-variant-numeric:tabular-nums}
   .tmr-mini-btn{width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);
@@ -998,8 +1012,12 @@
     .tmr-time{font-size:22px}
     .tmr-total{font-size:12.5px}
     .tmr-next{font-size:12px;max-width:none}
-    .tmr-watch,.tmr-eq{font-size:12.5px;margin-top:5px;padding:7px 10px}
-    .tmr-watch svg{width:14px;height:14px}
+    .tmr-eq{font-size:12.5px;margin-top:5px;padding:7px 10px}
+    .tmr-wm{margin:0;max-width:170px;border-radius:16px;padding:6px 10px 6px 6px;gap:8px}
+    .tmr-wm-dot{width:26px;height:26px}
+    .tmr-wm-dot svg{width:14px;height:14px}
+    .tmr-wm-t b{font-size:12px;white-space:normal;line-height:1.2}
+    .tmr-wm-t u{display:none}
     .tmr-eq svg{width:17px;height:17px}
 
     .tmr-list{flex:1 1 0;min-width:0;margin:0;padding:2px 2px 6px}
@@ -1164,6 +1182,7 @@
     <div class="tmr-meta" id="tmrMeta"></div>
     <div class="tmr-vis">
     <div class="tmr-gif" id="tmrGif"><i></i></div>
+    <div class="tmr-wm" id="tmrWm"><i class="tmr-wm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3.6h6V6M9 18v2.4h6V18M12 10v2.4l1.6 1.2"/></svg></i><span class="tmr-wm-t"><b id="tmrWmA"></b><u id="tmrWmB"></u></span></div>
     <div class="tmr-ring">
       <svg viewBox="0 0 240 240"><circle class="trk" cx="120" cy="120" r="110"/><circle class="bar" id="tmrArc" cx="120" cy="120" r="110"/></svg>
       <div class="tmr-time" id="tmrTime">0:00</div>
@@ -1171,7 +1190,6 @@
     </div>
     <div class="tmr-total" id="tmrTotal">0:00 / 0:00</div>
     <div class="tmr-next" id="tmrNext"></div>
-    <div class="tmr-watch" id="tmrW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3.6h6V6M9 18v2.4h6V18M12 10v2.4l1.6 1.2"/></svg><span id="tmrWT"></span></div>
     <div class="tmr-eq" id="tmrEq"><i id="tmrEqI"></i><span id="tmrEqT"></span></div>
   </div>
   </div>
@@ -1881,7 +1899,14 @@
   // Масиви лише з обʼєктів: вкладені масиви Firestore не приймає, і синк
   // мовчки зламався б цілком.
   var SESS_MIN = 5 * 60 * 1000;          // коротший запуск — випадковий, не пишемо
-  function wModeOf(e){ var w = e && WATCH[e.n]; return w ? w.en : WATCH_MAIN.en; }
+  function wObj(e){ return (e && WATCH[e.n]) || WATCH_MAIN; }
+  function wModeOf(e){ return wObj(e).en; }
+  function setWm(kind, a, b){
+    var el = document.getElementById("tmrWm");
+    el.className = "tmr-wm " + kind;
+    document.getElementById("tmrWmA").textContent = a;
+    document.getElementById("tmrWmB").textContent = b || "";
+  }
 
   function sessSave(){
     if(T.logged || !T.at.length) return null;
@@ -2047,18 +2072,13 @@
     var rest = (p.kind === "rest");
     tmr.classList.toggle("rest", rest);
 
-    var eq = document.getElementById("tmrEq"), wB = document.getElementById("tmrW");
-    var wNow = (!rest && p.e) ? WATCH[p.e.n] : null;
-    var wNext = (rest && p.between && p.nextEx) ? WATCH[p.nextEx.n] : null;
-    if(wNext){ document.getElementById("tmrWT").innerHTML = "Заверши силове на годиннику й запусти <b>" + wNext.uk + "</b> <u>" + wNext.en + "</u>"; }
-    else if(wNow){ document.getElementById("tmrWT").innerHTML = "На годиннику має йти <b>" + wNow.uk + "</b> <u>" + wNow.en + "</u>"; }
-    if(!wNow && !wNext && T.i === 0 && !rest){
-      document.getElementById("tmrWT").innerHTML =
-        "На годиннику має йти <b>" + WATCH_MAIN.uk + "</b> <u>" + WATCH_MAIN.en + "</u>";
-      wB.classList.add("on");
-    } else {
-      wB.classList.toggle("on", !!(wNow || wNext));
-    }
+    var eq = document.getElementById("tmrEq");
+    // Режим годинника видно завжди: що має йти зараз. На переході до
+    // вправи з іншим режимом індикатор жовтіє й каже, на що перемкнути.
+    var wCur = wObj(p.e || T.list[p.ei]);
+    var wNxt = (rest && p.between && p.nextEx) ? wObj(p.nextEx) : wCur;
+    if(wNxt !== wCur) setWm("swap", "Перемкни на " + wNxt.en, "заверши поточне на годиннику");
+    else              setWm("run", wCur.en, wCur.uk);
     var show = p.e || null;          // чия гіфка на екрані
 
     if(!rest){
@@ -2205,11 +2225,10 @@
     if(sv && sessSegs(sv.day).length){
       $("tmrPause").textContent = "Дані з годинника";
       $("tmrPause").style.display = "";
-      document.getElementById("tmrWT").innerHTML = "Заверши тренування на годиннику, тоді тисни <b>Дані з годинника</b>";
-      document.getElementById("tmrW").classList.add("on");
+      setWm("swap", "Заверши на годиннику", "потім тисни «Дані з годинника»");
     } else {
       $("tmrPause").style.display = "none";
-      document.getElementById("tmrW").classList.remove("on");
+      setWm("swap", "Заверши на годиннику", "");
     }
     $("tmrArc").style.strokeDashoffset = "0";
     $("tmrProg").style.width = "100%";
