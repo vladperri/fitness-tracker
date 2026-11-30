@@ -247,6 +247,12 @@
     stroke-linecap:round;stroke-linejoin:round}
   .nav-b.on{background:var(--accent);color:#000}
   .nav-b:active{filter:brightness(1.3)}
+  /* Аркуші з власними кнопками внизу (таймер, програма дня, чат) —
+     меню їх не накриває. Міні-бар таймера лишається, меню стає над ним. */
+  body:has(.tmr.open:not(.mini)) .nav,
+  body:has(.modal.open) .nav,
+  body:has(.ai.open) .nav{display:none}
+  body.minibar .nav{bottom:calc(76px + env(safe-area-inset-bottom))}
 
   /* ── повноекранний розділ: той самий каркас, що в холодильника ── */
   /* Те саме світіння, що на головній — у референсі воно на кожному
@@ -306,6 +312,7 @@
   .pr-row .tx span{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pr-row .ch{flex:none;color:var(--muted);font-size:17px;line-height:1}
+  #prTestT{white-space:normal}
   .pr-row.danger .tx b{color:var(--warn)}
   .pr-row.danger .ic{color:var(--warn)}
   .pr-me{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;
@@ -599,6 +606,19 @@
     vertical-align:1px;background:var(--raised)}
   .hw-legend i.w{background:var(--accent)}
   .hw-warn{font-size:12px;color:var(--warn);font-weight:600;line-height:1.45;margin-top:10px}
+  /* відрізки з таймера, які ще чекають на дані годинника */
+  .hw-sync{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:16px;
+    padding:12px 12px 12px 14px;margin-bottom:12px}
+  .hw-sync-t{flex:1;min-width:0}
+  .hw-sync-t b{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .hw-sync-t span{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:3px}
+  .hw-sync-b{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);
+    color:#000;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  .hw-sync-b:active{background:var(--accent-deep)}
+  .hw-sync-q{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;
+    font-size:12px;color:var(--muted);font-weight:600}
+  .hw-sync-q button{min-height:44px;margin:-12px -4px -12px 0;padding:0 4px;border:0;background:none;
+    color:var(--ink2);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
   .hw-note{font-size:11.5px;color:#79797F;margin-top:10px;line-height:1.4}
   :root{--ai-on:#000;--ai-soft:var(--accent-dim);--ai-ink2:var(--ink2)}
 
@@ -756,7 +776,7 @@
 
   /* щоб міні-бар не накривав підвал і кнопку чату */
   body.minibar{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-  body.minibar .ai-fab{bottom:calc(152px + env(safe-area-inset-bottom))}
+  body.minibar .ai-fab{bottom:calc(158px + env(safe-area-inset-bottom))}
 
   /* ── їжа: кільце калорій замість плоскої смужки ───────────────
      Кільце — той самий мотив, що в таймері вправи, і воно дає блоку
@@ -1054,7 +1074,7 @@
     <div class="sec-title">З годинника<b>Apple Watch</b></div>
   </div>
   <div id="hwBody"></div>
-  <div class="hw-note">Дані пише шорткат Health Sync. Якщо щойно тренувався — запусти його й натисни ↻ Оновити.</div>
+  <div class="hw-note">Підсумки дня пише шорткат workout, тренування — workout-split. Після запуску натисни ↻ Оновити.</div>
 </section>
 
 
@@ -1843,10 +1863,56 @@
   function wakeOff(){ try{ if(wake){ wake.release(); wake=null; } }catch(e){} }
 
   // ── двигун ────────────────────────────────────────────────────
-  var T = { on:false, ph:[], i:0, left:0, total:0, elapsed:0, paused:false, tick:null, last:0 };
+  var T = { on:false, ph:[], i:0, left:0, total:0, elapsed:0, paused:false, tick:null, last:0,
+            at:[], list:[], sess:null, logged:false };
   var tmr = document.getElementById("tmr");
   var $ = function(id){ return document.getElementById(id); };
   var ARC = 691.15;
+
+  // ── журнал сесії ──────────────────────────────────────────────
+  // T.at[k] — коли фаза k реально почалась (з паузами й «Далі ›»).
+  // З цього виводимо дві речі:
+  //  · ex  — коли робилась кожна вправа (на потім: показники по вправах);
+  //  · seg — відрізки за режимом годинника. Тип береться з програми, а не
+  //    вгадується: доріжка → WATCH, усе інше → силове. Перехід між вправами
+  //    належить попередній вправі — саме тоді перемикаєш годинник.
+  // Масиви лише з обʼєктів: вкладені масиви Firestore не приймає, і синк
+  // мовчки зламався б цілком.
+  var SESS_MIN = 5 * 60 * 1000;          // коротший запуск — випадковий, не пишемо
+  function wModeOf(e){ var w = e && WATCH[e.n]; return w ? w.en : WATCH_MAIN.en; }
+
+  function sessSave(){
+    if(T.logged || !T.at.length) return null;
+    T.logged = true;
+    var t0 = T.at[0], t1 = Date.now(), n = T.at.length;
+    if(t1 - t0 < SESS_MIN) return null;
+
+    var ex = [], seg = [];
+    for(var k = 0; k < n; k++){
+      var p = T.ph[k], a = T.at[k], b = (k + 1 < n) ? T.at[k + 1] : t1;
+      if(!p || a == null) continue;
+      if(p.kind === "work"){
+        var x = ex[ex.length - 1];
+        if(!x || x.ei !== p.ei){ x = { ei:p.ei, n:p.e.n, a:a, b:b, s:0 }; ex.push(x); }
+        x.b = b; x.s++;
+      }
+      var m = wModeOf(p.e || T.list[p.ei]), g = seg[seg.length - 1];
+      if(g && g.m === m) g.b = b; else seg.push({ m:m, a:a, b:b });
+    }
+    var sec = function(ms){ return Math.round((ms - t0) / 1000); };
+    var s = {
+      t0: t0, t1: t1, w: (T.wIdx == null ? null : T.wIdx),
+      ex:  ex.map(function(x){ return { n:x.n, a:sec(x.a), b:sec(x.b), s:x.s }; }),
+      seg: seg.map(function(g){ return { m:g.m, a:sec(g.a), b:sec(g.b) }; })
+    };
+    var day = fmt(new Date(t0));
+    if(!state.entries[day]) state.entries[day] = { activity:{}, meals:{}, water:0 };
+    var en = state.entries[day];
+    (en.sess = en.sess || []).push(s);
+    save();
+    T.sess = { day: day };
+    return T.sess;
+  }
 
 
   // ── список вправ навколо активної картки ──────────────────────
@@ -2038,6 +2104,7 @@
   function tmrNext(auto){
     if(T.i >= T.ph.length - 1){ tmrFinish(); return; }
     T.i++;
+    T.at[T.i] = Date.now();
     T.left = T.ph[T.i].dur;
     if(auto) beep(T.ph[T.i].kind === "work" ? 880 : 520, 200, .18);
     tmrPaint();
@@ -2063,6 +2130,7 @@
     T.total = 0; b.phases.forEach(function(x){ T.total += x.dur; });
     T.elapsed = 0; T.paused = false; T.on = true; T.gifOf = undefined;
     T.wIdx = (wIdx == null ? null : wIdx);
+    T.list = b.list; T.at = []; T.sess = null; T.logged = false;
     $("tmrPause").textContent = "Пауза";
     $("tmrPlus").style.display = ""; $("tmrPause").style.display = ""; $("tmrSkip").textContent = "Далі ›";
     tmr.classList.add("open"); tmr.classList.remove("mini");
@@ -2089,6 +2157,7 @@
         tmrPaint();
         requestAnimationFrame(tlAnchor);
         T.last = Date.now();
+        T.at = [T.last];
         T.tick = setInterval(tmrLoop, 200);
       }, 900);
     }
@@ -2096,6 +2165,7 @@
   }
 
   function tmrStop(){
+    if(T.on) sessSave();             // зупинив раніше — відпрацьоване все одно в журнал
     if(T.tick){ clearInterval(T.tick); T.tick = null; }
     T.on = false;
     tmr.classList.remove("open","rest","mini","away");
@@ -2109,6 +2179,7 @@
   function tmrFinish(){
     beep(880, 180, .2); setTimeout(function(){ beep(1175, 420, .2); }, 220);
     if(T.tick){ clearInterval(T.tick); T.tick = null; }
+    var sv = sessSave();
     $("tmrPhase").textContent = "Готово";
     $("tmrName").textContent = "Тренування завершено";
     $("tmrMeta").textContent = "Час у роботі: " + mmss(Math.round(T.total));
@@ -2122,13 +2193,22 @@
       $("tmrNext").innerHTML = "";
     }
     $("tmrPlus").style.display = "none";
-    $("tmrPause").style.display = "none";
     $("tmrSkip").textContent = "Закрити";
     $("tmrMiniPause").style.display = "none";
     $("tmrTime").textContent = "✓";
     document.getElementById("tmrGif").classList.remove("on");
     document.getElementById("tmrEq").classList.remove("on");
-    document.getElementById("tmrW").classList.remove("on");
+    // Пульс і калорії по відрізках бере шорткат — лише після того, як
+    // годинник закрив тренування, інакше останні хвилини ще не в Health.
+    if(sv && sessSegs(sv.day).length){
+      $("tmrPause").textContent = "Дані з годинника";
+      $("tmrPause").style.display = "";
+      document.getElementById("tmrWT").innerHTML = "Заверши тренування на годиннику, тоді тисни <b>Дані з годинника</b>";
+      document.getElementById("tmrW").classList.add("on");
+    } else {
+      $("tmrPause").style.display = "none";
+      document.getElementById("tmrW").classList.remove("on");
+    }
     $("tmrArc").style.strokeDashoffset = "0";
     $("tmrProg").style.width = "100%";
     T.on = false; wakeOff();
@@ -2206,7 +2286,7 @@
   $("tmrSkip").addEventListener("click", function(){ if(T.on) tmrNext(false); else tmrStop(); });
   $("tmrPlus").addEventListener("click", function(){ if(T.on){ T.left += 15; T.ph[T.i].dur += 15; T.total += 15; tmrPaint(); } });
   $("tmrPause").addEventListener("click", function(){
-    if(!T.on) return;
+    if(!T.on){ if(T.sess) wSync(T.sess.day); return; }
     T.paused = !T.paused;
     T.last = Date.now();
     $("tmrPause").textContent = T.paused ? "Продовжити" : "Пауза";
@@ -2235,14 +2315,15 @@
     [/functional|функціон/i,                    "func",  "Функціональне",  HW_IC_STR],
     [/strength|силов/i,                         "str",   "Силове",         HW_IC_STR],
     [/core|\bкор/i,                             "core",  "Кор",            HW_IC_STR],
-    [/indoor ?run|біг.*приміщ|біг.*зал/i,       "irun",  "Біг у залі",     HW_IC_CAR],
+    [/indoor ?run|run\w* \(indoor\)|біг.*приміщ|біг.*зал/i, "irun", "Біг у залі", HW_IC_CAR],
     [/run|біг/i,                                "run",   "Біг",            HW_IC_CAR],
-    [/indoor ?walk|ходьба.*приміщ|ходьба.*зал/i,"iwalk", "Ходьба в залі",  HW_IC_CAR],
+    [/indoor ?walk|walk\w* \(indoor\)|ходьба.*приміщ|ходьба.*зал/i, "iwalk", "Ходьба в залі", HW_IC_CAR],
     [/walk|ходьба/i,                            "walk",  "Ходьба",         HW_IC_CAR],
     [/elliptic|орбітр|еліпт/i,                  "ell",   "Орбітрек",       HW_IC_CAR],
     [/high.?intensity|hiit|інтервал/i,          "hiit",  "HIIT",           HW_IC_CAR],
     [/cool ?down|заминк/i,                      "cool",  "Заминка",        HW_IC_ANY],
-    [/cycl|велос/i,                             "cyc",   "Велосипед",      HW_IC_CAR]
+    [/cycl|велос/i,                             "cyc",   "Велосипед",      HW_IC_CAR],
+    [/row|весл/i,                               "row",   "Веслування",     HW_IC_CAR]
   ];
   function hwType(raw){
     var t = String(raw || "").trim();
@@ -2270,13 +2351,35 @@
       loadWatch(d);
       return;
     }
-    if(c === "none" || (!c.h && (!c.w || !c.w.length))){
-      box.innerHTML = '<div class="hw-empty">За цей день даних з годинника ще немає. '
-                    + 'Вони зʼявляться після того, як відпрацює шорткат Health Sync.</div>';
+    // Відрізки, які записав таймер трекера. Поки для них немає документів
+    // у workouts — кнопка нагорі й помітна; коли є — тихе «Оновити» внизу.
+    var segs = sessSegs(d);
+    var ws = (c && c !== "none" && c.w ? c.w : []).filter(function(w){ return hwVal(w,"type") !== "Test"; });
+    var have = {}; ws.forEach(function(w){ if(w.id) have[w.id] = 1; });
+    var pending = segs.some(function(g){ return !have[g.id]; });
+    var span = segs.length ? hhmm(segs[0].a) + "–" + hhmm(segs[segs.length - 1].b) : "";
+    var syncTop = (segs.length && pending)
+      ? '<div class="hw-sync"><div class="hw-sync-t"><b>' + span + '</b>'
+        + '<span>тренування чекає даних з годинника</span></div>'
+        + '<button class="hw-sync-b" type="button" data-sync>Підтягнути</button></div>'
+      : '';
+    var syncEnd = (segs.length && !pending)
+      ? '<div class="hw-sync-q"><span>Відрізки з таймера · ' + span + '</span>'
+        + '<button type="button" data-sync>Підтягнути знову</button></div>'
+      : '';
+    function bindSync(){
+      var b = box.querySelectorAll("[data-sync]");
+      for(var i = 0; i < b.length; i++) b[i].onclick = function(){ wSync(d); };
+    }
+
+    if(c === "none" || (!c.h && !ws.length)){
+      box.innerHTML = syncTop + '<div class="hw-empty">За цей день даних з годинника ще немає. '
+                    + 'Вони зʼявляться після того, як відпрацює шорткат workout.</div>';
+      bindSync();
       return;
     }
 
-    var h = c.h || {}, ws = c.w || [], N = hwNum;
+    var h = c.h || {}, N = hwNum;
     var day = { steps: N(hwVal(h,"steps")), km: N(hwVal(h,"distanceKm")),
                 kcal: N(hwVal(h,"activeKcal")), hr: N(hwVal(h,"hrAvg")),
                 rest: N(hwVal(h,"restingHR")), walk: N(hwVal(h,"walkingHR")) };
@@ -2330,7 +2433,7 @@
     var km = function(v){ return (Math.round(v * 10) / 10).toFixed(1); };
     var dur = function(m){ m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + " год " + (m % 60) + " хв" : m + " хв"; };
     var cell = function(v, fmtF){ return v == null ? null : (isNaN(v) ? "—" : fmtF(v)); };
-    var html = "";
+    var html = syncTop;
 
     if(groups.length){
       html += '<div class="hw-lbl">Тренування<span>· ' + dur(tw.min) + '</span></div>';
@@ -2400,12 +2503,14 @@
       }
     }
 
-    if(bad) html += '<div class="hw-warn">Тренування вийшло більшим за весь день — схоже, шорткат рахує '
-                  + 'кроки чи дистанцію з різних джерел. Перевір фільтр Source.</div>';
+    if(bad) html += '<div class="hw-warn">Тренування вийшло більшим за весь день. Найчастіше денні підсумки '
+                  + 'записані раніше, ніж воно закінчилось, — онови дані з годинника. Не зникне — перевір '
+                  + 'фільтр Source у шорткаті.</div>';
 
     if(!html) html = '<div class="hw-empty">Запис за цей день є, але всі значення порожні. '
                    + 'Зазвичай це означає, що годинник того дня не писав даних.</div>';
-    box.innerHTML = html;
+    box.innerHTML = html + syncEnd;
+    bindSync();
   }
 
   function loadWatch(d){
@@ -2430,6 +2535,71 @@
   }
 
   function hwRefresh(){ hwCache = {}; renderWatch(); }
+
+  // ── тренування з журналу → шорткат ───────────────────────────
+  // Межі й тип кожного відрізка знає трекер; шорткат лише бере з Health
+  // пульс, калорії, кроки й дистанцію саме в цьому вікні й пише
+  // workouts/{id}. Секрет живе тільки в шорткаті — сторінка публічна.
+  var SC_SPLIT = "workout-split";
+  var FS_WK = "https://firestore.googleapis.com/v1/projects/" + FB_CONFIG.projectId
+            + "/databases/(default)/documents/workouts/";
+  var SEG_MIN = 2 * 60 * 1000;
+  var syncAt = 0;
+
+  function hhmm(ms){ var x = new Date(ms); return pad(x.getHours()) + ":" + pad(x.getMinutes()); }
+  function stampOf(ms){ var x = new Date(ms); return fmt(x) + " " + hhmm(ms) + ":" + pad(x.getSeconds()); }
+
+  function sessSegs(d){
+    var en = state.entries[d], out = [];
+    ((en && en.sess) || []).forEach(function(s){
+      (s.seg || []).forEach(function(g){
+        var a = s.t0 + g.a * 1000, b = s.t0 + g.b * 1000;
+        if(b - a >= SEG_MIN) out.push({ m:g.m, a:a, b:b, id: d + "-" + hhmm(a).replace(":", "") });
+      });
+    });
+    return out;
+  }
+
+  // head — готові поля документа; шорткат дописує до них свої п'ять чисел і секрет.
+  // from / to — у вигляді, який Shortcuts сам розуміє як дату.
+  function segItems(d, segs){
+    return segs.map(function(g){
+      var f = { id:g.id, date:d, type:g.m,
+                start: fmt(new Date(g.a)) + "T" + hhmm(g.a),
+                end:   fmt(new Date(g.b)) + "T" + hhmm(g.b),
+                durationMin: String(Math.max(1, Math.round((g.b - g.a) / 60000))) };
+      var head = Object.keys(f).map(function(k){
+        return JSON.stringify(k) + ':{"stringValue":' + JSON.stringify(f[k]) + '}';
+      }).join(",");
+      return { from: stampOf(g.a), to: stampOf(g.b), url: FS_WK + g.id + "?key=" + FB_CONFIG.apiKey, head: head };
+    });
+  }
+
+  function runSplit(items){
+    if(!items.length) return;
+    syncAt = Date.now();
+    location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SC_SPLIT)
+                  + "&input=text&text=" + encodeURIComponent(JSON.stringify({ segs: items }));
+  }
+  function wSync(d){ runSplit(segItems(d, sessSegs(d))); }
+
+  // Тест зв'язки: останні 20 хв як один відрізок типу Test у workouts/test.
+  // У підсумки дня він не потрапляє — показується лише в профілі.
+  function wTest(){
+    var now = Date.now(), d = todayStr();
+    runSplit(segItems(d, [{ m:"Test", a: now - 20 * 60000, b: now, id:"test" }]));
+  }
+
+  // Повернулись зі Shortcuts — перечитуємо, що він записав.
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState !== "visible" || !syncAt) return;
+    if(Date.now() - syncAt > 20 * 60000){ syncAt = 0; return; }
+    setTimeout(function(){
+      hwRefresh(); stCache = null; prTest = undefined;
+      if(curView === "profile") renderProfile();
+      if(curView === "stats") renderStats();
+    }, 700);
+  });
 
   var AI_WHO = "vlad";
   var AI_URL = "https://ai-trener.wlad-semenyuk97.workers.dev";   // ← URL воркера Cloudflare; порожній = режим скриньки
@@ -2927,7 +3097,7 @@
       }
       if(!steps.days && !kcal.days){
         g += '<div class="pg-empty">За останні ' + ST_DAYS
-           + ' днів годинник не записав жодного дня. Запусти шорткат Health Sync.</div>';
+           + ' днів годинник не записав жодного дня. Запусти шорткат workout.</div>';
       }
       box.innerHTML = g;
     });
@@ -2938,8 +3108,19 @@
     goal:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>',
     prot:'<svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>',
     out: '<svg viewBox="0 0 24 24"><path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 8l-4 4 4 4M6 12h10"/></svg>',
-    reset:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg>'
+    reset:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg>',
+    watch:'<svg viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3M12 10v2.2l1.4 1"/></svg>'
   };
+
+  // Останній тест зв'язки шорткату: undefined — ще не читали, null — нема.
+  var prTest;
+  function prTestLine(){
+    if(prTest === undefined) return "запише останні 20 хв як тест";
+    if(!prTest) return "ще не запускався · запише останні 20 хв";
+    var t = prTest, n = function(k){ var v = hwNum(t[k]); return v == null ? "—" : Math.round(v); };
+    var at = String(t.end || "").split("T")[1] || "";
+    return "тест " + at + " · пульс " + n("hrAvg") + " · " + n("kcal") + " ккал · " + n("steps") + " кроків";
+  }
 
   function renderProfile(){
     var box = document.getElementById("prBody");
@@ -2969,6 +3150,13 @@
       + '<div class="ch">›</div></button>'
       + '</div>';
 
+    if(fbUser){
+      h += '<div class="pr-card">'
+        + '<button class="pr-row" id="prTest" type="button"><div class="ic">' + PR_IC.watch + '</div>'
+        + '<div class="tx"><b>Перевірити шорткат</b><span id="prTestT">' + esc(prTestLine()) + '</span></div>'
+        + '<div class="ch">›</div></button></div>';
+    }
+
     h += '<div class="pr-card">'
       + '<button class="pr-row danger" id="prReset" type="button"><div class="ic">' + PR_IC.reset + '</div>'
       + '<div class="tx"><b>Скинути цей день</b><span>' + state.selectedDate + '</span></div>'
@@ -2989,6 +3177,13 @@
     });
     bind("prOut", function(){ if(fbAuth) fbAuth.signOut(); });
     bind("prReset", function(){ resetDay(); renderProfile(); });
+    bind("prTest", wTest);
+    if(fbUser && fbDb && prTest === undefined){
+      fbDb.collection("workouts").doc("test").get().then(function(s){
+        prTest = s.exists ? s.data() : null;
+        var el = document.getElementById("prTestT"); if(el) el.textContent = prTestLine();
+      }).catch(function(){});
+    }
     bind("prGoal", function(){
       var v = prompt("Базова норма калорій на день", String(goal().base));
       if(v == null) return;
