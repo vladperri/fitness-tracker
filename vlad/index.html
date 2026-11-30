@@ -462,6 +462,11 @@
   .tmr-count{font-size:12px;font-weight:700;color:var(--muted);flex:none;
     font-variant-numeric:tabular-nums;text-align:right;line-height:1.15}
   .tmr-count u{display:none;text-decoration:none;font-size:15px;font-weight:800}
+  .tmr-count span{display:block}
+  /* загальний час — найменш важливе, тому дрібно під лічильником вправ */
+  .tmr-tot{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);
+    opacity:.75;margin-top:2px;white-space:nowrap}
+  .tmr.away .tmr-tot{display:none}
   .tmr-count u{color:var(--ok)}
   .tmr.rest .tmr-count u{color:var(--rest)}
   .tmr.away .tmr-count u{display:block}
@@ -1186,7 +1191,7 @@
   <div class="tmr-top" id="tmrTop">
     <button class="tmr-min" id="tmrMin" aria-label="Згорнути">⌄</button>
     <div class="tmr-prog"><i id="tmrProg"></i></div>
-    <div class="tmr-count"><span id="tmrCount">1 / 1</span><u id="tmrAway">0:00</u></div>
+    <div class="tmr-count"><span id="tmrCount">1 / 1</span><i class="tmr-tot" id="tmrTotal">0:00 / 0:00</i><u id="tmrAway">0:00</u></div>
     <button class="tmr-x" id="tmrX" aria-label="Завершити">✕</button>
   </div>
   <div class="tmr-mini" id="tmrMini">
@@ -1214,8 +1219,8 @@
     </div>
     </div>
     <div class="tmr-side">
-      <div class="tmr-tile"><span class="k">Загалом</span><b id="tmrTotal">0:00 / 0:00</b></div>
-      <div class="tmr-tile" id="tmrInfo"><span class="k" id="tmrInfoK"></span><div class="v"><i id="tmrInfoI"></i><b id="tmrInfoV"></b></div></div>
+      <div class="tmr-tile" id="tmrInfo"><span class="k">Інвентар</span><div class="v"><i id="tmrInfoI"></i><b id="tmrInfoV"></b></div></div>
+      <div class="tmr-tile" id="tmrNx"><span class="k" id="tmrNxK">Далі</span><div class="v"><b id="tmrNxV"></b></div></div>
     </div>
   </div>
   </div>
@@ -1926,14 +1931,31 @@
   // мовчки зламався б цілком.
   var SESS_MIN = 5 * 60 * 1000;          // коротший запуск — випадковий, не пишемо
   function wObj(e){ return (e && WATCH[e.n]) || WATCH_MAIN; }
-  // Друга плитка біля кільця: інвентар вправи, або що далі. Порожньо — ховаємо,
-  // і «Загалом» займає всю висоту.
-  function setInfo(k, v, withIcon){
-    var el = document.getElementById("tmrInfo");
-    el.classList.toggle("off", !v);
-    document.getElementById("tmrInfoK").textContent = k || "";
+  // Плитки біля кільця однакові в підході й на відпочинку: інвентар тієї
+  // вправи, що на картці, і що буде далі. Порожня плитка ховається,
+  // сусідня займає всю висоту.
+  function setEquip(v){
+    document.getElementById("tmrInfo").classList.toggle("off", !v);
     document.getElementById("tmrInfoV").textContent = v || "";
-    document.getElementById("tmrInfoI").innerHTML = (v && withIcon) ? eqIcon(v) : "";
+    document.getElementById("tmrInfoI").innerHTML = v ? eqIcon(v) : "";
+  }
+  function setNext(k, v){
+    document.getElementById("tmrNx").classList.toggle("off", !v);
+    document.getElementById("tmrNxK").textContent = k || "Далі";
+    document.getElementById("tmrNxV").textContent = v || "";
+  }
+  // Що йде після поточної фази — одним коротким рядком.
+  function nextText(i){
+    var p = T.ph[i], q = T.ph[i + 1];
+    if(!q) return "Фініш";
+    if(p.kind === "work"){
+      if(q.kind === "rest" && !q.between) return "Відпочинок " + mmss(q.dur);
+      if(q.kind === "rest") return q.nextEx ? q.nextEx.n : "Перехід";
+      return q.e ? q.e.n : "";
+    }
+    if(!p.between) return p.to;                       // «Підхід 2 / 4»
+    // перехід: картка вже показує наступну вправу — далі її перший підхід
+    return q.p.type === "set" ? "Підхід 1 / " + q.p.sets : q.p.spec;
   }
   function wModeOf(e){ return wObj(e).en; }
   function setWm(kind, a, b){
@@ -2120,19 +2142,20 @@
                                 : p.p.type === "cardio" ? "Кардіо" : "Вправа";
       $("tmrName").textContent = p.e.n;
       $("tmrMeta").textContent = p.p.spec + (p.e.w ? " · " + p.e.w : "");
-      setInfo("Інвентар", equipOf(p.e), true);
+      setEquip(equipOf(p.e));
     } else if(p.between){
       show = p.nextEx;
       $("tmrPhase").textContent = "Перехід · далі";
       $("tmrName").textContent = p.nextEx.n;
       $("tmrMeta").textContent = (p.nextEx.r || "") + (p.nextEx.w ? " · " + p.nextEx.w : "");
-      setInfo("Далі · інвентар", equipOf(p.nextEx), true);
+      setEquip(equipOf(p.nextEx));
     } else {
       $("tmrPhase").textContent = "Відпочинок";
       $("tmrName").textContent = p.e.n;
       $("tmrMeta").textContent = p.p.spec + (p.e.w ? " · " + p.e.w : "");
-      setInfo("Далі", p.to, false);
+      setEquip(equipOf(p.e));
     }
+    setNext("Далі", nextText(T.i));
 
     if(T.gifOf !== show){ setGif(show); T.gifOf = show; }
 
@@ -2239,10 +2262,11 @@
       state.cycle = (T.wIdx + 1) % ROTATION.length;
       save(); renderActivity(); renderCalendar();
       $("tmrMeta").textContent = "Відмічено як виконане";
-      setInfo("Далі за циклом", ROTATION[state.cycle].title, false);
+      setNext("Далі за циклом", ROTATION[state.cycle].title);
     } else {
-      setInfo("", "", false);
+      setNext("", "");
     }
+    setEquip("");
     $("tmrPlus").style.display = "none";
     $("tmrSkip").textContent = "Закрити";
     $("tmrMiniPause").style.display = "none";
