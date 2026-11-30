@@ -744,6 +744,16 @@
   .tmr-wm.swap .tmr-wm-dot::after{border-color:var(--accent)}
   @media (prefers-reduced-motion:reduce){ .tmr-wm-dot::after{animation:none;opacity:0} }
 
+  /* гіфка й годинник — один ряд. Поруч із гіфкою індикатор стає
+     плиткою тієї ж висоти; без гіфки (фініш) — знову пігулка по центру */
+  .tmr-vrow{display:flex;align-items:stretch;justify-content:center;gap:10px;width:100%;margin-top:8px}
+  .tmr-vrow .tmr-gif{margin-top:0}
+  .tmr-vrow .tmr-wm{margin:6px auto 0}
+  .tmr-gif.on ~ .tmr-wm{flex:1 1 0;max-width:172px;height:156px;margin:0;border-radius:24px;
+    flex-direction:column;align-items:flex-start;justify-content:space-between;gap:0;padding:12px 13px 14px}
+  .tmr-gif.on ~ .tmr-wm .tmr-wm-t b{white-space:normal;font-size:15px;line-height:1.16}
+  .tmr-gif.on ~ .tmr-wm .tmr-wm-t u{margin-top:5px}
+
   /* відкритий таймер — аркуш із заокругленим верхом, як міні-бар */
   .tmr.open:not(.mini){top:calc(env(safe-area-inset-top) + 6px);bottom:0;height:auto;
     border-radius:22px 22px 0 0;
@@ -1013,10 +1023,12 @@
     .tmr-total{font-size:12.5px}
     .tmr-next{font-size:12px;max-width:none}
     .tmr-eq{font-size:12.5px;margin-top:5px;padding:7px 10px}
-    .tmr-wm{margin:0;max-width:170px;border-radius:16px;padding:6px 10px 6px 6px;gap:8px}
+    .tmr-vrow{flex-direction:column;align-items:center;gap:7px;margin-top:0}
+    .tmr-wm,.tmr-gif.on ~ .tmr-wm{margin:0;max-width:170px;height:auto;border-radius:16px;padding:6px 10px 6px 6px;gap:8px;
+      flex:none;flex-direction:row;align-items:center}
     .tmr-wm-dot{width:26px;height:26px}
     .tmr-wm-dot svg{width:14px;height:14px}
-    .tmr-wm-t b{font-size:12px;white-space:normal;line-height:1.2}
+    .tmr-wm-t b,.tmr-gif.on ~ .tmr-wm .tmr-wm-t b{font-size:12px;white-space:normal;line-height:1.2}
     .tmr-wm-t u{display:none}
     .tmr-eq svg{width:17px;height:17px}
 
@@ -1181,8 +1193,10 @@
     <div class="tmr-name" id="tmrName">—</div>
     <div class="tmr-meta" id="tmrMeta"></div>
     <div class="tmr-vis">
-    <div class="tmr-gif" id="tmrGif"><i></i></div>
-    <div class="tmr-wm" id="tmrWm"><i class="tmr-wm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3.6h6V6M9 18v2.4h6V18M12 10v2.4l1.6 1.2"/></svg></i><span class="tmr-wm-t"><b id="tmrWmA"></b><u id="tmrWmB"></u></span></div>
+    <div class="tmr-vrow">
+      <div class="tmr-gif" id="tmrGif"><i></i></div>
+      <div class="tmr-wm" id="tmrWm"><i class="tmr-wm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3.6h6V6M9 18v2.4h6V18M12 10v2.4l1.6 1.2"/></svg></i><span class="tmr-wm-t"><b id="tmrWmA"></b><u id="tmrWmB"></u></span></div>
+    </div>
     <div class="tmr-ring">
       <svg viewBox="0 0 240 240"><circle class="trk" cx="120" cy="120" r="110"/><circle class="bar" id="tmrArc" cx="120" cy="120" r="110"/></svg>
       <div class="tmr-time" id="tmrTime">0:00</div>
