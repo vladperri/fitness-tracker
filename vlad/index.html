@@ -65,8 +65,8 @@
     font-family:'Hanken Grotesk',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
     max-width:480px;margin:0 auto;
-    /* Низ очищено під плаваючу кнопку AI — інакше вона накриває
-       останні кнопки меню й галочку прийому їжі. */
+    /* Низ очищено під нижнє меню — інакше воно накриває футер
+       й останні рядки блоку годинника. */
     padding:0 var(--pad) calc(112px + env(safe-area-inset-bottom));
     min-height:100dvh;
   }
@@ -212,6 +212,30 @@
   .hero-next{font-size:12.5px;font-weight:600;color:var(--muted);text-align:center;margin-top:12px}
   .hero-next b{color:var(--ink2);font-weight:700}
 
+  /* жива картка: тренування йде, аркуш згорнутий */
+  .hero.live .hero-eye{color:var(--ok)}
+  .hero-live-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;
+    animation:liveDot 1.6s ease-out infinite}
+  @keyframes liveDot{from{box-shadow:0 0 0 0 rgba(3,217,100,.55)}to{box-shadow:0 0 0 9px rgba(3,217,100,0)}}
+  .hero-lv-cnt{font-size:12.5px;font-weight:700;color:var(--muted);padding-top:6px;font-variant-numeric:tabular-nums}
+  .hero-lv{display:flex;align-items:center;gap:12px;margin-top:16px;background:var(--card2);
+    border-radius:18px;padding:12px 12px 12px 16px;cursor:pointer}
+  .hero-lv-t{flex:1;min-width:0}
+  .hero-lv-t span{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ok)}
+  .hero-lv.rest .hero-lv-t span{color:var(--rest)}
+  .hero-lv-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+    font-size:16px;font-weight:700;margin-top:4px;line-height:1.2}
+  .hero-lv-time{flex:none;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .hero-lv-p{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#000;
+    flex:none;display:grid;place-items:center;cursor:pointer;padding:0}
+  .hero-lv-p svg{width:16px;height:16px}
+  .hero-lv-bar{height:5px;border-radius:3px;background:var(--raised);margin-top:12px;overflow:hidden}
+  .hero-lv-bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:3px;transition:width .25s linear}
+  .hero-lv-bar i.rest{background:var(--rest)}
+  .hero-lv-nx{font-size:12.5px;font-weight:600;color:var(--muted);margin-top:10px}
+  .hero-lv-nx b{color:var(--ink2);font-weight:700}
+  @media (prefers-reduced-motion:reduce){ .hero-live-dot{animation:none} }
+
   /* ── ротація: згорнута смуга з трьома крапками ── */
   .rot{background:var(--card);border:1px solid var(--line);border-radius:20px;
     margin-bottom:var(--gap);overflow:hidden}
@@ -254,7 +278,9 @@
   body:has(.tmr.open:not(.mini)) .nav,
   body:has(.modal.open) .nav,
   body:has(.ai.open) .nav{display:none}
-  body.minibar .nav{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .nav-b{position:relative}
+  .nav-b.live::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;
+    background:var(--ok);box-shadow:0 0 0 2px #181818}
 
   /* ── повноекранний розділ: той самий каркас, що в холодильника ── */
   /* Те саме світіння, що на головній — у референсі воно на кожному
@@ -640,20 +666,11 @@
   :root{--ai-on:#000;--ai-soft:var(--accent-dim);--ai-ink2:var(--ink2)}
 
   /* ══ ШІ-тренер ══════════════════════════════════════════════ */
-  .ai-fab{position:fixed;z-index:90;right:max(16px,calc(50vw - 240px + 16px));
-    bottom:calc(96px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;
-    border:0;cursor:pointer;display:grid;place-items:center;background:var(--accent);
-    color:var(--ai-on);box-shadow:0 6px 22px rgba(250,226,8,.32);transition:transform .18s}
-  .ai-fab:active{transform:scale(.92)}
-  .ai-fab svg{width:25px;height:25px}
-  .ai-fab i{position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--accent);
-    opacity:.45;animation:aipulse 2.6s ease-out infinite;pointer-events:none}
-  @keyframes aipulse{0%{transform:scale(.9);opacity:.5}70%{transform:scale(1.22);opacity:0}100%{opacity:0}}
-  .ai-fab.has i{animation:none;opacity:0}
-  .ai-fab b{position:absolute;top:-2px;right:-2px;min-width:19px;height:19px;border-radius:999px;
-    background:#FF5A6E;color:#fff;font-size:11px;font-weight:800;display:none;place-items:center;
-    padding:0 5px;line-height:19px;box-shadow:0 0 0 2px var(--bg)}
-  .ai-fab.has b{display:grid}
+  /* ШІ-тренер — у нижньому меню, за роздільником: це дія (відкрити чат),
+     а не розділ, тому без жовтої заливки активного стану — лише жовта іскра */
+  .nav-sep{width:1px;align-self:stretch;margin:9px 0;background:rgba(255,255,255,.13);flex:none}
+  .nav-ai{color:var(--accent)}
+  .nav-ai svg{fill:currentColor;stroke:none;width:23px;height:23px}
 
   .ai{position:fixed;inset:0;z-index:320;display:none;flex-direction:column;background:var(--bg)}
   .ai.open{display:flex}
@@ -814,8 +831,8 @@
   .tmr-mini-btn svg{width:15px;height:15px}
 
   /* щоб міні-бар не накривав підвал і кнопку чату */
-  body.minibar{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-  body.minibar .ai-fab{bottom:calc(158px + env(safe-area-inset-bottom))}
+  /* згорнутий таймер живе в картці дня — сам аркуш просто ховаємо */
+  .tmr.open.mini{display:none}
 
   /* ── їжа: кільце калорій замість плоскої смужки ───────────────
      Кільце — той самий мотив, що в таймері вправи, і воно дає блоку
@@ -1135,6 +1152,9 @@
     <svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-4"/></svg></button>
   <button class="nav-b" type="button" data-go="profile" aria-label="Профіль">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c1.4-3.6 4-5.2 7-5.2s5.6 1.6 7 5.2"/></svg></button>
+  <span class="nav-sep" aria-hidden="true"></span>
+  <button class="nav-b nav-ai" id="aiFab" type="button" aria-label="ШІ-тренер">
+    <svg viewBox="0 0 24 24"><path d="M11 2.4l1.75 5.15 5.15 1.75-5.15 1.75L11 16.2 9.25 11.05 4.1 9.3l5.15-1.75z"/><path d="M18.4 14.2l.72 2.08 2.08.72-2.08.72-.72 2.08-.72-2.08-2.08-.72 2.08-.72z"/></svg></button>
 </nav>
 
 <div class="pg" id="pgStats" aria-hidden="true">
@@ -1233,7 +1253,6 @@
   <div class="tmr-go" id="tmrGo"><div class="tmr-go-n" id="tmrGoN">3</div><div class="tmr-go-w" id="tmrGoW"></div></div>
 </div>
 
-<button class="ai-fab" id="aiFab" type="button" aria-label="ШІ-тренер"><i></i><b>1</b><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.4l1.75 5.15 5.15 1.75-5.15 1.75L11 16.2 9.25 11.05 4.1 9.3l5.15-1.75z"/><path d="M18.4 14.2l.72 2.08 2.08.72-2.08.72-.72 2.08-.72-2.08-2.08-.72 2.08-.72z"/></svg></button>
 
 <div class="ai" id="ai" aria-hidden="true">
   <div class="ai-hd">
@@ -1550,8 +1569,62 @@
     return { i:state.cycle, done:false };
   }
 
+  // Тренування йде, а аркуш таймера згорнутий — картка дня стає живим
+  // таймером замість кнопки «Почати». Окремої смуги внизу більше немає.
+  function heroLive(){
+    return !!(typeof T !== "undefined" && T && T.on && tmr && tmr.classList.contains("mini")
+              && state.selectedDate === todayStr());
+  }
+  var HERO_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  function renderHeroLive(box){
+    var w = ROTATION[T.wIdx] || { title:"Тренування", groups:"", ex:[] };
+    var spr = firstSprite(w.ex || []);
+    box.innerHTML = '<div class="hero live">'
+      + '<div class="hero-top"><div class="hero-eye"><i class="hero-live-dot"></i>Йде зараз</div>'
+      +   '<div class="hero-lv-cnt" id="hlC"></div></div>'
+      + '<div class="hero-name">'
+      +   '<div class="hero-ico">' + (spr ? '<div class="thumb" style="background-image:url(\'' + spr + '\')"></div>'
+                                          : (ICONS[w.icon] || "")) + '</div>'
+      +   '<div class="hero-t"><b>' + esc(w.title) + '</b><span>' + esc(w.groups || "") + '</span></div>'
+      + '</div>'
+      + '<div class="hero-lv" id="hlRow">'
+      +   '<div class="hero-lv-t"><span id="hlPh"></span><b id="hlN"></b></div>'
+      +   '<div class="hero-lv-time" id="hlT"></div>'
+      +   '<button class="hero-lv-p" id="hlP" type="button" aria-label="Пауза"></button>'
+      + '</div>'
+      + '<div class="hero-lv-bar"><i id="hlBar"></i></div>'
+      + '<div class="hero-lv-nx" id="hlNx"></div>'
+      + '<button class="hero-go" id="heroGo" type="button">' + HERO_UP + 'Розгорнути тренування</button>'
+      + '</div>';
+    document.getElementById("heroGo").onclick = function(){ tmrSetMini(false); };
+    document.getElementById("hlRow").onclick = function(e){
+      if(e.target.closest("#hlP")) return;
+      tmrSetMini(false);
+    };
+    document.getElementById("hlP").onclick = function(e){ e.stopPropagation(); tmrTogglePause(); };
+    heroLivePaint();
+  }
+  function heroLivePaint(){
+    var row = document.getElementById("hlRow"), p = T.ph[T.i];
+    if(!row || !p) return;
+    var rest = p.kind === "rest";
+    row.classList.toggle("rest", rest);
+    document.getElementById("hlC").textContent = (p.ei + (p.between ? 2 : 1)) + " / " + T.nEx;
+    document.getElementById("hlPh").textContent = document.getElementById("tmrPhase").textContent;
+    document.getElementById("hlN").textContent = p.between && p.nextEx ? p.nextEx.n : (p.e ? p.e.n : "");
+    document.getElementById("hlT").textContent = mmss(Math.ceil(Math.max(0, T.left)));
+    var bar = document.getElementById("hlBar");
+    bar.style.width = Math.min(100, Math.max(0, (1 - T.left / p.dur) * 100)) + "%";
+    bar.classList.toggle("rest", rest);
+    document.getElementById("hlNx").innerHTML = 'Далі: <b>' + esc(nextText(T.i)) + '</b>';
+    var pb = document.getElementById("hlP");
+    pb.innerHTML = T.paused ? MINI_PLAY : MINI_PAUSE;
+    pb.setAttribute("aria-label", T.paused ? "Продовжити" : "Пауза");
+  }
+
   function renderHero(){
     var box = document.getElementById("heroBox");
+    if(box && heroLive()){ renderHeroLive(box); return; }
     var p = heroPick(), w = ROTATION[p.i];
     if(!box) return;
     if(!w){ box.innerHTML = ""; return; }
@@ -2172,6 +2245,7 @@
       : (p.e ? p.e.n : "");
     $("tmrMiniPhase").textContent = $("tmrPhase").textContent;
     $("tmrMiniTime").textContent = mmss(Math.ceil(T.left));
+    if(tmr.classList.contains("mini")) heroLivePaint();
   }
 
   function tmrNext(auto){
@@ -2207,7 +2281,7 @@
     $("tmrPause").textContent = "Пауза";
     $("tmrPlus").style.display = ""; $("tmrPause").style.display = ""; $("tmrSkip").textContent = "Далі ›";
     tmr.classList.add("open"); tmr.classList.remove("mini");
-    tmr.style.transform = ""; document.body.classList.remove("minibar");
+    tmr.style.transform = "";
     $("tmrMiniPause").style.display = ""; $("tmrMiniPause").innerHTML = MINI_PAUSE;
     tmr.setAttribute("aria-hidden","false");
     document.body.classList.add("noscroll");
@@ -2243,13 +2317,16 @@
     T.on = false;
     tmr.classList.remove("open","rest","mini","away");
     tmr.style.transform = "";
-    document.body.classList.remove("minibar"); tmr.setAttribute("aria-hidden","true");
+    tmr.setAttribute("aria-hidden","true");
     $("tmrGo").classList.remove("on");
     document.body.classList.remove("noscroll");
     wakeOff();
+    renderHero(); renderRotStrip(); navLive();
   }
 
   function tmrFinish(){
+    // фініш у згорнутому стані — розгортаємо: тут кнопка «Дані з годинника»
+    if(tmr.classList.contains("mini")) tmrSetMini(false);
     beep(880, 180, .2); setTimeout(function(){ beep(1175, 420, .2); }, 220);
     if(T.tick){ clearInterval(T.tick); T.tick = null; }
     var sv = sessSave();
@@ -2285,6 +2362,7 @@
     $("tmrArc").style.strokeDashoffset = "0";
     $("tmrProg").style.width = "100%";
     T.on = false; wakeOff();
+    renderHero(); renderRotStrip(); navLive();
   }
 
   // ── згортання / розгортання ───────────────────────────────────
@@ -2295,11 +2373,30 @@
   function tmrSetMini(on){
     tmr.style.transform = "";
     tmr.classList.toggle("mini", !!on);
-    document.body.classList.toggle("minibar", !!on);
+    tmr.setAttribute("aria-hidden", on ? "true" : "false");
     document.body.classList.toggle("noscroll", !on && T.on);
     if(!on) wakeOn(); else wakeOff();
     tmrPaint();
     if(!on) requestAnimationFrame(tlAnchor);
+    if(on){
+      // згорнули — на головну, до живої картки
+      if(curView !== "home") go("home");
+      if(state.selectedDate !== todayStr()){ state.selectedDate = todayStr(); weekStart = mondayOf(new Date()); renderAll(); }
+      try{ window.scrollTo({ top:0, behavior:"smooth" }); }catch(e){ window.scrollTo(0, 0); }
+    }
+    renderHero(); navLive();
+  }
+  // Зелена крапка на «головній» у меню: тренування йде у фоні.
+  function navLive(){
+    var b = document.querySelector('.nav-b[data-go="home"]');
+    if(b) b.classList.toggle("live", heroLive());
+  }
+  function tmrTogglePause(){
+    if(!T.on) return;
+    T.paused = !T.paused; T.last = Date.now();
+    $("tmrPause").textContent = T.paused ? "Продовжити" : "Пауза";
+    $("tmrMiniPause").innerHTML = T.paused ? MINI_PLAY : MINI_PAUSE;
+    heroLivePaint();
   }
 
   $("tmrMin").addEventListener("click", function(){ tmrSetMini(true); });
@@ -2309,10 +2406,7 @@
   });
   $("tmrMiniPause").addEventListener("click", function(e){
     e.stopPropagation();          // інакше клік спливе на рядок і розгорне аркуш
-    if(!T.on) return;
-    T.paused = !T.paused; T.last = Date.now();
-    $("tmrPause").textContent = T.paused ? "Продовжити" : "Пауза";
-    $("tmrMiniPause").innerHTML = T.paused ? MINI_PLAY : MINI_PAUSE;
+    tmrTogglePause();
   });
 
   // Тягнемо за шапку: вниз — згорнути, вгору на міні-барі — розгорнути.
@@ -2360,10 +2454,7 @@
   $("tmrPlus").addEventListener("click", function(){ if(T.on){ T.left += 15; T.ph[T.i].dur += 15; T.total += 15; tmrPaint(); } });
   $("tmrPause").addEventListener("click", function(){
     if(!T.on){ if(T.sess) wSync(T.sess.day); return; }
-    T.paused = !T.paused;
-    T.last = Date.now();
-    $("tmrPause").textContent = T.paused ? "Продовжити" : "Пауза";
-    $("tmrMiniPause").innerHTML = T.paused ? MINI_PLAY : MINI_PAUSE;
+    tmrTogglePause();
   });
 
 
@@ -3062,7 +3153,7 @@
   }
 
   navEl.addEventListener("click", function(e){
-    var b = e.target.closest(".nav-b"); if(!b) return;
+    var b = e.target.closest(".nav-b[data-go]"); if(!b) return;   // ШІ — дія, а не розділ
     go(b.getAttribute("data-go"));
   });
 
