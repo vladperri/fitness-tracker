@@ -2840,6 +2840,9 @@
               + dt + hrHtml;
     }
 
+    var dup = raw ? rawDup(raw) : [];
+    if(dup.length) html += '<div class="hw-warn">Шорткат прислав кроки замість: ' + dup.map(function(k){ return k[1]; }).join(", ")
+                         + '. У workout-split ці блоки беруть змінну з Find для Steps — перевір через Reveal Action.</div>';
     if(bad) html += '<div class="hw-warn">Тренування вийшло більшим за весь день. Найчастіше денні підсумки '
                   + 'записані раніше, ніж воно закінчилось, — онови дані з годинника. Не зникне — перевір '
                   + 'фільтр Source у шорткаті.</div>';
@@ -2953,9 +2956,19 @@
   }
   // Відрізки з таймера + сирі заміри → записи в тому ж вигляді, що колись писав
   // шорткат: решта блоку годинника рахує з них, як і раніше.
+  // Ряд, що до символу збігається з кроками, — це не ккал, не км і не пульс,
+  // а помилка в шорткаті (блок узяв змінну з Find для Steps). Такий ряд
+  // відкидаємо: краще прочерк, ніж «1 505 ккал» за 10 хвилин.
+  function rawDup(raw){
+    var n = function(v){ return String(v == null ? "" : v).replace(/[\s;]+/g, ""); }, st = n(raw.steps), out = [];
+    if(!st || st === "|") return out;
+    [["kcal","ккал"], ["distanceKm","км"], ["hrAvg","пульс"]].forEach(function(k){ if(n(raw[k[0]]) === st) out.push(k); });
+    return out;
+  }
   function rawSegs(d, raw){
     var S = { steps: rawSeries(raw.steps, d), km: rawSeries(raw.distanceKm, d),
               kcal: rawSeries(raw.kcal, d), hr: rawSeries(raw.hrAvg, d) };
+    rawDup(raw).forEach(function(k){ S[{ kcal:"kcal", distanceKm:"km", hrAvg:"hr" }[k[0]]] = null; });
     return sessSegs(d).map(function(g){
       var o = { id:g.id, date:d, type:g.m,
                 start: fmt(new Date(g.a)) + "T" + hhmm(g.a), end: fmt(new Date(g.b)) + "T" + hhmm(g.b),
