@@ -2649,10 +2649,20 @@
     var docs = (c && c !== "none" && c.w ? c.w : []);
     var raw = null;
     docs.forEach(function(w){ if(hwVal(w,"type") === "Raw") raw = w; });
+    // Перехідний випадок: тренування йшло ще на старій сторінці, яка слала
+    // шорткату кожен відрізок окремо, а шорткат уже віддавав сирі ряди за
+    // весь день. Такі записи — це теж сирі ряди («час;…|значення;…»), а не
+    // числа: читати їх як число давало годину першого заміру («7» о 07:xx).
+    var isRawStr = function(v){ return String(v == null ? "" : v).indexOf("|") >= 0; };
+    if(!raw) docs.forEach(function(w){
+      if(hwVal(w,"type") === "Test") return;
+      if(isRawStr(w.kcal) || isRawStr(w.hrAvg) || isRawStr(w.steps))
+        if(!raw || String(w.start || "") > String(raw.start || "")) raw = w;
+    });
     // Є сирі заміри — відрізки рахуємо з них. Старі записи відрізків (коли
     // шорткат рахував сам і віддавав порожнє) тоді не беремо, щоб не задвоїти.
     var ws = raw ? rawSegs(d, raw)
-                 : docs.filter(function(w){ var t = hwVal(w,"type"); return t !== "Test" && t !== "Raw"; });
+                 : docs.filter(function(w){ var t = hwVal(w,"type"); return t !== "Test" && t !== "Raw" && !isRawStr(w.kcal); });
     var pending = segs.length > 0 && (!raw || rawAt(raw) + 60000 <= segs[segs.length - 1].b);
     var span = segs.length ? hhmm(segs[0].a) + "–" + hhmm(segs[segs.length - 1].b) : "";
     var syncTop = (segs.length && pending)
@@ -2852,7 +2862,9 @@
     ((en && en.sess) || []).forEach(function(s){
       (s.seg || []).forEach(function(g){
         var a = s.t0 + g.a * 1000, b = s.t0 + g.b * 1000;
-        if(b - a >= SEG_MIN) out.push({ m:g.m, a:a, b:b, id: d + "-" + hhmm(a).replace(":", "") });
+        // До 02.12 доріжка писалась у журнал як ходьба, а на ній біг: показуємо як біг.
+        var m = g.m === "Walking (Indoor)" ? "Indoor Run" : g.m;
+        if(b - a >= SEG_MIN) out.push({ m:m, a:a, b:b, id: d + "-" + hhmm(a).replace(":", "") });
       });
     });
     return out;
