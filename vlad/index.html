@@ -306,7 +306,8 @@
     padding:22px 2px;text-align:center}
 
   /* ── статистика ── */
-  .st-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:var(--gap)}
+  /* minmax(0,1fr): довге число не розпирає плитку за край екрана */
+  .st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:var(--gap)}
   .st-tile{background:var(--card);border-radius:16px;padding:14px}
   .st-tile b{display:block;font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.1;
     font-variant-numeric:tabular-nums}
@@ -3195,7 +3196,9 @@
 
   function bars(rows, key, unit, scale){
     var slice = rows.slice(-14);
-    var vals = slice.map(function(r){ return r.v ? (hwVal(r.v, key) || 0) : 0; });
+    // Шорткат пише числа рядками ("9272"): без hwNum reduce їх склеював,
+    // і середнє виходило 2.07e+24.
+    var vals = slice.map(function(r){ return r.v ? (hwNum(hwVal(r.v, key)) || 0) : 0; });
     var max = Math.max.apply(null, vals.concat([1]));
     var withData = vals.filter(function(v){ return v > 0; });
     var avg = withData.length
@@ -3254,24 +3257,26 @@
       }
       var steps = bars(rows, "steps", "", 1);
       var kcal  = bars(rows, "activeKcal", "ккал", 1);
-      var dist  = rows.filter(function(r){ return r.v && hwVal(r.v, "distanceKm"); });
+      var dist  = rows.filter(function(r){ return r.v && hwNum(hwVal(r.v, "distanceKm")); });
       var distAvg = dist.length
-        ? (dist.reduce(function(a, r){ return a + hwVal(r.v, "distanceKm"); }, 0) / dist.length) : 0;
+        ? (dist.reduce(function(a, r){ return a + hwNum(hwVal(r.v, "distanceKm")); }, 0) / dist.length) : 0;
+      // «9 272» і «6,8» — як пишуть українською, без хвоста з 14 знаків.
+      var num = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
 
       var g = h;
       g += '<div class="st-grid">'
-        + '<div class="st-tile"><b>' + (steps.avg || "—") + '</b><span>Кроків на день, сер.</span></div>'
-        + '<div class="st-tile"><b>' + (distAvg ? distAvg.toFixed(1) : "—")
+        + '<div class="st-tile"><b>' + (steps.avg ? num(steps.avg) : "—") + '</b><span>Кроків на день, сер.</span></div>'
+        + '<div class="st-tile"><b>' + (distAvg ? distAvg.toFixed(1).replace(".", ",") : "—")
         + '<small>км</small></b><span>Дистанція на день</span></div>'
         + '</div>';
 
       if(steps.days){
         g += '<div class="st-card"><h3>Кроки</h3><div class="sub">останні 14 днів · сер. '
-           + steps.avg + '</div>' + steps.html + '</div>';
+           + num(steps.avg) + '</div>' + steps.html + '</div>';
       }
       if(kcal.days){
         g += '<div class="st-card"><h3>Активні калорії</h3><div class="sub">останні 14 днів · сер. '
-           + kcal.avg + ' ккал</div>' + kcal.html + '</div>';
+           + num(kcal.avg) + ' ккал</div>' + kcal.html + '</div>';
       }
       if(!steps.days && !kcal.days){
         g += '<div class="pg-empty">За останні ' + ST_DAYS
