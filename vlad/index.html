@@ -502,7 +502,13 @@
 
   .tmr-top{display:flex;align-items:center;gap:12px;flex:none}
   .tmr-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);
-    color:var(--ink2);font-size:15px;cursor:pointer;flex:none;line-height:1}
+    color:var(--ink2);cursor:pointer;flex:none;padding:0;display:grid;place-items:center;position:relative}
+  /* Іконки — SVG, а не символи «⌄» і «✕»: у шрифті вони сидять на базовій
+     лінії й візуально з'їжджали вниз у колі. Тут центр рамки = центр кола. */
+  .tmr-x svg,.tmr-min svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;
+    stroke-linecap:round;stroke-linejoin:round;display:block}
+  /* коло 34 px, а торкатися — 44 px */
+  .tmr-x::before,.tmr-min::before{content:"";position:absolute;inset:-5px;border-radius:50%}
   .tmr-prog{flex:1;height:5px;border-radius:3px;background:var(--card2);overflow:hidden}
   .tmr-prog i{display:block;height:100%;background:var(--accent);width:0;border-radius:3px;transition:width .3s}
   .tmr-count{font-size:12px;font-weight:700;color:var(--muted);flex:none;
@@ -823,7 +829,7 @@
     touch-action:none}
   .tmr-grab i{display:block;width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
   .tmr-min{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);
-    color:var(--ink2);font-size:17px;cursor:pointer;flex:none;line-height:1;font-family:inherit;padding:0}
+    color:var(--ink2);cursor:pointer;flex:none;padding:0;display:grid;place-items:center;position:relative}
 
   .tmr-mini{display:none}
   .tmr.mini{inset:auto 0 0 0;height:calc(62px + env(safe-area-inset-bottom));
@@ -1228,10 +1234,10 @@
 <div class="tmr" id="tmr" aria-hidden="true">
   <div class="tmr-grab" id="tmrGrab"><i></i></div>
   <div class="tmr-top" id="tmrTop">
-    <button class="tmr-min" id="tmrMin" aria-label="Згорнути">⌄</button>
+    <button class="tmr-min" id="tmrMin" aria-label="Згорнути"><svg viewBox="0 0 24 24"><path d="M6.5 9.25l5.5 5.5 5.5-5.5"/></svg></button>
     <div class="tmr-prog"><i id="tmrProg"></i></div>
     <div class="tmr-count"><span id="tmrCount">1 / 1</span><i class="tmr-tot" id="tmrTotal">0:00 / 0:00</i><u id="tmrAway">0:00</u></div>
-    <button class="tmr-x" id="tmrX" aria-label="Завершити">✕</button>
+    <button class="tmr-x" id="tmrX" aria-label="Завершити"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
   </div>
   <div class="tmr-mini" id="tmrMini">
     <i class="tmr-mini-prog" id="tmrMiniProg"></i>
