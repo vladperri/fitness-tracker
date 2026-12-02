@@ -318,13 +318,29 @@
   .st-card h3{font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:3px}
   .st-card .sub{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:14px;
     font-variant-numeric:tabular-nums}
-  .st-bars{display:flex;align-items:flex-end;gap:4px;height:96px}
-  .st-bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  /* pan-y: вертикальний скрол сторінки працює, горизонтальний рух пальцем вибирає день */
+  .st-bars{display:flex;align-items:flex-end;gap:4px;height:112px;touch-action:pan-y;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .st-bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;
+    padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .st-bar i{display:block;width:100%;border-radius:4px 4px 2px 2px;background:var(--raised);
     min-height:3px}
-  .st-bar.hi i{background:var(--accent)}
+  .st-bar.is-wk i{background:var(--accent)}
+  .st-bar.is-sel i{background:var(--ok)}
   .st-bar u{display:block;font-size:9px;font-weight:700;color:var(--muted);text-align:center;
     margin-top:6px;text-decoration:none;font-variant-numeric:tabular-nums}
+  .st-bar.is-sel u{color:var(--ink)}
+  .st-read{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 14px}
+  .st-read b{font-size:28px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .st-read small{font-size:13px;color:var(--muted);font-weight:700;margin-left:6px}
+  .st-open{flex:none;display:flex;align-items:center;gap:2px;min-height:44px;padding:0 8px 0 14px;border:0;
+    border-radius:999px;background:var(--raised);color:var(--ink);font:inherit;font-size:13px;font-weight:700;
+    white-space:nowrap;cursor:pointer}
+  .st-open svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .st-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.5px;color:var(--muted);font-weight:600;margin:-4px 2px var(--gap)}
+  .st-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--raised)}
+  .st-leg i.is-wk{background:var(--accent)}
+  .st-leg i.is-sel{background:var(--ok)}
   .st-split{display:flex;gap:8px;margin-top:4px}
   .st-split div{flex:1;background:var(--card2);border-radius:14px;padding:11px 12px}
   .st-split b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -3194,7 +3210,17 @@
     })).then(function(rows){ stCache = rows; return rows; });
   }
 
-  function bars(rows, key, unit, scale){
+  // Колір бару — за змістом: сірий — звичайний день, жовтий — день
+  // тренування з трекера, зелений — обраний, за який зараз показано цифри.
+  var stSel = null;
+  var stDow = ["Нд","Пн","Вт","Ср","Чт","Пт","Сб"];
+  function stWk(d){ var e = state.entries[d]; return (e && e.wIdx != null && ROTATION[e.wIdx]) ? ROTATION[e.wIdx] : null; }
+  function stDayLabel(d){
+    var x = parseD(d), w = stWk(d);
+    return stDow[x.getDay()] + ", " + x.getDate() + " " + mNames[x.getMonth()] + (w ? " · " + w.title : "");
+  }
+
+  function bars(rows, key, fmtV){
     var slice = rows.slice(-14);
     // Шорткат пише числа рядками ("9272"): без hwNum reduce їх склеював,
     // і середнє виходило 2.07e+24.
@@ -3205,14 +3231,74 @@
       ? Math.round(withData.reduce(function(a, b){ return a + b; }, 0) / withData.length) : 0;
     var h = '<div class="st-bars">';
     slice.forEach(function(r, i){
-      var v = vals[i], pct = Math.round(v / max * 100);
-      var lbl = r.d.slice(8);
-      h += '<div class="st-bar' + (v >= max && v > 0 ? ' hi' : '') + '">'
+      var v = vals[i], pct = Math.round(v / max * 100), on = r.d === stSel;
+      h += '<button class="st-bar' + (stWk(r.d) ? ' is-wk' : '') + (on ? ' is-sel' : '') + '" type="button"'
+         + ' data-d="' + r.d + '" data-v="' + (v ? fmtV(v) : '') + '" aria-pressed="' + on + '"'
+         + ' aria-label="' + esc(stDayLabel(r.d)) + '">'
          + '<i style="height:' + (v ? Math.max(3, pct) : 3) + '%"></i>'
-         + '<u>' + lbl + '</u></div>';
+         + '<u>' + r.d.slice(8) + '</u></button>';
     });
     h += '</div>';
-    return { html: h, avg: avg, days: withData.length, unit: unit, scale: scale || 1 };
+    return { html: h, avg: avg, days: withData.length };
+  }
+
+  // Картка графіка: середнє, цифра обраного дня й кнопка «відкрити день».
+  function stChart(key, title, unit, ch){
+    var sb = ch.html.match(new RegExp('data-d="' + stSel + '" data-v="([^"]*)"')), v = sb ? sb[1] : "";
+    return '<div class="st-card" data-u="' + unit + '"><h3>' + title + '</h3>'
+      + '<div class="sub">останні 14 днів · сер. ' + Math.round(ch.avg).toLocaleString("uk-UA") + (key === "activeKcal" ? " ккал" : "") + '</div>'
+      + '<div class="st-read"><div><b>' + (v || "—") + '</b><small>' + (v ? unit : "немає даних") + '</small></div>'
+      + '<button class="st-open" type="button" aria-label="Відкрити день: ' + esc(stDayLabel(stSel)) + '">'
+      + '<span>' + esc(stDayLabel(stSel)) + '</span>'
+      + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>'
+      + ch.html + '</div>';
+  }
+
+  // Вибір дня міняє класи й цифри на місці, без перемальовування:
+  // так палець може вести по графіку, і захоплення не губиться.
+  function stSelect(d){
+    if(!d || d === stSel) return;
+    stSel = d;
+    var box = document.getElementById("stCharts");
+    if(!box) return;
+    box.querySelectorAll(".st-bar").forEach(function(b){
+      var on = b.getAttribute("data-d") === d;
+      b.classList.toggle("is-sel", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var lbl = stDayLabel(d);
+    box.querySelectorAll(".st-card[data-u]").forEach(function(c){
+      var b = c.querySelector('.st-bar[data-d="' + d + '"]'), v = b ? b.getAttribute("data-v") : "";
+      c.querySelector(".st-read b").textContent = v || "—";
+      c.querySelector(".st-read small").textContent = v ? c.getAttribute("data-u") : "немає даних";
+      var o = c.querySelector(".st-open");
+      o.querySelector("span").textContent = lbl; o.setAttribute("aria-label", "Відкрити день: " + lbl);
+    });
+  }
+
+  function stBind(box){
+    box.querySelectorAll(".st-bars").forEach(function(bx){
+      var down = false;
+      var pick = function(x){
+        var r = bx.getBoundingClientRect(), n = bx.children.length;
+        var i = Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)));
+        stSelect(bx.children[i].getAttribute("data-d"));
+      };
+      bx.addEventListener("pointerdown", function(e){ down = true; pick(e.clientX); });
+      bx.addEventListener("pointermove", function(e){ if(down) pick(e.clientX); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(function(t){
+        bx.addEventListener(t, function(){ down = false; });
+      });
+      // клавіатура й VoiceOver: звичайний click по кнопці дня
+      bx.addEventListener("click", function(e){
+        var b = e.target.closest(".st-bar"); if(b) stSelect(b.getAttribute("data-d"));
+      });
+    });
+    box.querySelectorAll(".st-open").forEach(function(o){
+      o.addEventListener("click", function(){
+        state.selectedDate = stSel; weekStart = mondayOf(parseD(stSel));
+        save(); renderAll(); go("home");
+      });
+    });
   }
 
   function renderStats(){
@@ -3255,8 +3341,11 @@
         box.innerHTML = h + '<div class="pg-empty">Увійди в профілі, щоб побачити дані з годинника.</div>';
         return;
       }
-      var steps = bars(rows, "steps", "", 1);
-      var kcal  = bars(rows, "activeKcal", "ккал", 1);
+      var last = rows.slice(-14);
+      if(!stSel || !last.some(function(r){ return r.d === stSel; })) stSel = last[last.length - 1].d;
+      var int0 = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
+      var steps = bars(rows, "steps", int0);
+      var kcal  = bars(rows, "activeKcal", int0);
       var dist  = rows.filter(function(r){ return r.v && hwNum(hwVal(r.v, "distanceKm")); });
       var distAvg = dist.length
         ? (dist.reduce(function(a, r){ return a + hwNum(hwVal(r.v, "distanceKm")); }, 0) / dist.length) : 0;
@@ -3270,19 +3359,20 @@
         + '<small>км</small></b><span>Дистанція на день</span></div>'
         + '</div>';
 
-      if(steps.days){
-        g += '<div class="st-card"><h3>Кроки</h3><div class="sub">останні 14 днів · сер. '
-           + num(steps.avg) + '</div>' + steps.html + '</div>';
-      }
-      if(kcal.days){
-        g += '<div class="st-card"><h3>Активні калорії</h3><div class="sub">останні 14 днів · сер. '
-           + num(kcal.avg) + ' ккал</div>' + kcal.html + '</div>';
-      }
+      g += '<div id="stCharts">';
+      if(steps.days) g += stChart("steps", "Кроки", "кроків", steps);
+      if(kcal.days)  g += stChart("activeKcal", "Активні калорії", "ккал", kcal);
+      if(steps.days || kcal.days)
+        g += '<div class="st-leg"><span><i></i>звичайний день</span><span><i class="is-wk"></i>тренування</span>'
+           + '<span><i class="is-sel"></i>обраний</span></div>';
+      g += '</div>';
       if(!steps.days && !kcal.days){
         g += '<div class="pg-empty">За останні ' + ST_DAYS
            + ' днів годинник не записав жодного дня. Запусти шорткат workout.</div>';
       }
       box.innerHTML = g;
+      var ch = document.getElementById("stCharts");
+      if(ch) stBind(ch);
     });
   }
 
