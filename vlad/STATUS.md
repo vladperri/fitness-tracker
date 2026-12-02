@@ -1,7 +1,7 @@
 # Трекер Влада — стан
 
 `vladperri.github.io/fitness-tracker/vlad/`. Один файл `index.html`.
-Веде чат «Workout». Оновлено: 30.11.2026.
+Веде чат «Workout». Оновлено: 02.12.2026.
 
 ## Що вміє
 
@@ -74,7 +74,6 @@ RevoFit 1-в-1 (див. кореневий `CLAUDE.md`). Токени — у `:r
   «Apple Watch Workout Ends» і «Charger Is Connected», Run Immediately.
 - [ ] **RevoFit — за Владом:**
   - фото для карток Push / Pull / Legs і шапки — прикріпити в чат;
-  - Proxima Nova через Adobe Fonts (інакше лишаємо Hanken Grotesk);
   - ще екрани RevoFit;
   - знак для іконки.
 - [ ] **Потім:**
@@ -85,6 +84,11 @@ RevoFit 1-в-1 (див. кореневий `CLAUDE.md`). Токени — у `:r
 
 ## Нещодавно
 
+- **02.12:** шрифт Montserrat замість Hanken Grotesk.
+  - Рішення Влада: Proxima Nova через Adobe Fonts — лише з платною підпискою, тож не беремо.
+  - Чому не Hanken: у ньому немає кирилиці, українське падало на системний шрифт.
+  - Montserrat ширший — підтягнуто плитку годинника в таймері й кнопку «+ З описом».
+  - Hanken без кирилиці лишився в `valeria/` і на меню-сторінці `/index.html` — не чіпав.
 - **30.11:**
   - нав-бар;
   - розділи стали екранами з адресою;

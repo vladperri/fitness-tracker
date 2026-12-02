@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     /* Фон, картки й сірі — з RevoFit: справжній чорний дає межу,
@@ -62,7 +62,9 @@
   /* Фон тільки на html: суцільний фон на body накривав би світіння. */
   html,body{color:var(--ink)}
   body{
-    font-family:'Hanken Grotesk',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    /* Montserrat, а не Hanken Grotesk: у Hanken немає кирилиці, і весь
+       український текст падав на системний шрифт. */
+    font-family:'Montserrat',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
     max-width:480px;margin:0 auto;
     /* Низ очищено під нижнє меню — інакше воно накриває футер
@@ -783,8 +785,9 @@
   .tmr-vrow .tmr-wm{grid-column:1 / -1;justify-self:center;margin:8px 0 0}
   .tmr-gif.on ~ .tmr-wm{grid-column:auto;justify-self:stretch;max-width:none;height:156px;margin:8px 0 0;border-radius:24px;
     flex-direction:column;align-items:flex-start;justify-content:space-between;gap:0;padding:12px 13px 14px}
-  .tmr-gif.on ~ .tmr-wm .tmr-wm-t b{white-space:normal;font-size:15px;line-height:1.16}
-  .tmr-gif.on ~ .tmr-wm .tmr-wm-t u{margin-top:5px}
+  /* Montserrat ширший за Hanken: щільніше, щоб українська назва режиму влазила в один рядок */
+  .tmr-gif.on ~ .tmr-wm .tmr-wm-t b{white-space:normal;font-size:14px;letter-spacing:-.02em;line-height:1.16}
+  .tmr-gif.on ~ .tmr-wm .tmr-wm-t u{margin-top:5px;font-size:11px;letter-spacing:-.01em}
 
   /* відкритий таймер — аркуш із заокругленим верхом, як міні-бар */
   .tmr.open:not(.mini){top:calc(env(safe-area-inset-top) + 6px);bottom:0;height:auto;
@@ -972,6 +975,9 @@
   .fr-one-b button.ok{background:var(--accent);color:#000;border-color:var(--accent)}
   .fr-one-b button[disabled]{opacity:.5}
   .fr-foot-r{display:flex;gap:8px}
+  /* другорядна кнопка — по ширині тексту з повітрям, решту бере головна;
+     інакше flex стискав її до самих літер */
+  .fr-foot-r .mn-btn:not(.main){flex:none;padding-left:18px;padding-right:18px}
 
   /* ── 16px на полях вводу ───────────────────────────────────────
      Safari на iOS зумить сторінку при фокусі в поле зі шрифтом
