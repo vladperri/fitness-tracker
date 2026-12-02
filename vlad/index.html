@@ -1000,6 +1000,15 @@
     border-radius:12px;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--ink2)}
   .fr-ask-b button.ok{background:var(--accent);color:#000;border-color:var(--accent)}
   .fr-busy{font-size:13px;color:var(--muted);font-weight:600;text-align:center;padding:14px}
+  /* поповнення з чеків Сільпо — плитка з заливкою, кнопка праворуч */
+  .fr-sync{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:16px;
+    padding:12px 12px 12px 14px;margin-bottom:10px}
+  .fr-sync-t{flex:1;min-width:0}
+  .fr-sync-t b{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+  .fr-sync-t span{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .fr-sync-b{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--raised);
+    color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  .fr-sync-b[disabled]{opacity:.5}
 
   /* комірка на один продукт: фото необовʼязкове, опису досить */
   .fr-one{background:var(--card);border:1px solid var(--line2);border-radius:18px;
@@ -3195,6 +3204,58 @@
     if(d) d.set({ j:JSON.stringify(MENU), updated:new Date().toISOString(), who:AI_WHO }).catch(function(){});
   }
 
+  // ── поповнення з чеків Сільпо ─────────────────────────────────
+  // Чеки бачить лише чат (у нього підключено Сільпо): він кладе покупки
+  // у vlad/fridge.enc — зашифровано, як і щоденник. Трекер додає з кожного
+  // нового чека те, чого ще нема в холодильнику, і запам'ятовує чек, щоб
+  // з'їдене й прибране не поверталось при наступній перевірці.
+  var FRS = null, frsBusy = false, frsMsg = "", FRS_KEY = AI_WHO + "FrSeen_v1";
+  function frSeen(){
+    var a = {}; try{ a = JSON.parse(localStorage.getItem(FRS_KEY)) || {}; }catch(e){}
+    Object.keys(state.frSeen || {}).forEach(function(k){ a[k] = 1; });
+    return a;
+  }
+  function frWhen(r){
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(String((r && r.at) || ""));
+    return m ? m[3] + "." + m[2] + ", " + m[4] : "";
+  }
+  function frSync(manual){
+    if(frsBusy || !encOk()) return;
+    frsBusy = true;
+    if(manual){ frsMsg = "Перевіряю чеки…"; frPaint(); }
+    decEnc("fridge.enc").then(function(data){
+      FRS = data;
+      var seen = frSeen(), added = 0, fresh = 0, lastNew = null;
+      var key = function(t){ return String(t || "").toLowerCase().replace(/[^a-zа-яіїєґ0-9%]+/g, ""); };
+      (data.receipts || []).forEach(function(r){
+        if(!r.id || seen[r.id]) return;
+        fresh++; lastNew = r;
+        (r.items || []).forEach(function(x){
+          var nm = x.n + (x.pack ? ", " + x.pack : "");
+          var has = FR.some(function(y){ return (x.sid && y.sid === x.sid) || key(y.n) === key(nm) || key(y.n) === key(x.n); });
+          if(!has){ FR.unshift({ n:nm, kcal:x.kcal, p:x.p, f:x.f, c:x.c, src:"label", sid:x.sid }); added++; }
+        });
+        seen[r.id] = 1;
+      });
+      if(fresh){
+        try{ localStorage.setItem(FRS_KEY, JSON.stringify(seen)); }catch(e){}
+        state.frSeen = seen; save();
+      }
+      if(added){ frSave(); renderMenu(); }
+      frsMsg = added ? "Додано " + added + " " + plural(added, "продукт", "продукти", "продуктів") + " з чека " + frWhen(lastNew)
+             : (manual ? "Нових покупок немає" : "");
+    }).catch(function(){
+      if(manual) frsMsg = "Чеків ще немає — напиши в чат «онови холодильник»";
+    }).then(function(){ frsBusy = false; frPaint(); });
+  }
+  function frSyncHtml(){
+    if(!fbUser) return "";
+    var rs = (FRS && FRS.receipts) || [], last = rs.length ? rs[rs.length - 1] : null;
+    var sub = frsMsg || (last ? "останній чек " + frWhen(last) : "покупки додаються самі");
+    return '<div class="fr-sync"><div class="fr-sync-t"><b>Чеки Сільпо</b><span>' + esc(sub) + '</span></div>'
+         + '<button class="fr-sync-b" id="frSync" type="button"' + (frsBusy ? " disabled" : "") + '>Поповнити</button></div>';
+  }
+
   function frPull(){
     var d = frDoc(); if(!d) return;
     d.get().then(function(s){
@@ -3204,6 +3265,7 @@
         if(cloud.length || !FR.length){ FR = cloud; try{ localStorage.setItem(FR_KEY, JSON.stringify(FR)); }catch(e){} }
       }catch(e){}
       frPaint(); renderMenu();
+      frSync(false);
     }).catch(function(){});
   }
   function mnPull(){
@@ -3292,11 +3354,12 @@
     var a = hwNum(hwVal(c.h, "activeKcal"));
     return a == null ? null : { active:a, total:a + BMR };
   }
-  function foodLoad(){
-    if(foodBusy || !fbUser || !(window.crypto && crypto.subtle && window.TextEncoder)) return;
-    foodBusy = true;
-    Promise.all([
-      fetch("food.enc?t=" + Date.now(), { cache:"no-store" }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }),
+  // Зашифрований файл поруч зі сторінкою → JSON. Той самий ключ для
+  // щоденника (food.enc) і чеків Сільпо (fridge.enc).
+  function encOk(){ return !!(fbUser && window.crypto && crypto.subtle && window.TextEncoder); }
+  function decEnc(file){
+    return Promise.all([
+      fetch(file + "?t=" + Date.now(), { cache:"no-store" }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }),
       crypto.subtle.digest("SHA-256", new TextEncoder().encode("vlad-food:" + fbUser.uid))
     ]).then(function(x){
       var bin = atob(x[0].replace(/\s+/g, "")), raw = new Uint8Array(bin.length);
@@ -3304,10 +3367,13 @@
       return crypto.subtle.importKey("raw", x[1], "AES-GCM", false, ["decrypt"]).then(function(k){
         return crypto.subtle.decrypt({ name:"AES-GCM", iv:raw.slice(0, 12) }, k, raw.slice(12));
       });
-    }).then(function(buf){
-      FOOD = JSON.parse(new TextDecoder().decode(buf));
-      renderMenu();
-    }).catch(function(){}).then(function(){ foodBusy = false; });
+    }).then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+  function foodLoad(){
+    if(foodBusy || !encOk()) return;
+    foodBusy = true;
+    decEnc("food.enc").then(function(j){ FOOD = j; renderMenu(); })
+      .catch(function(){}).then(function(){ foodBusy = false; });
   }
   function foodLogHtml(fd){
     var items = fd.items || [];
@@ -3330,7 +3396,7 @@
   var frOne = null;
 
   function frPaint(){
-    var h = "";
+    var h = frSyncHtml();
     if(frBusyN) h += '<div class="fr-busy">Розпізнаю ' + frBusyN + '…</div>';
 
     if(frOne){
@@ -3410,6 +3476,7 @@
   frBody.addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
 
+    if(b.id === "frSync"){ frSync(true); return; }
     if(b.id === "frShot"){ document.getElementById("frOneFile").click(); return; }
     if(b.id === "frOneX"){ frOne = null; frPaint(); return; }
     if(b.id === "frOneGo"){ frOneSend(); return; }
@@ -3465,7 +3532,7 @@
     Object.keys(VIEW_EL).forEach(function(k){ VIEW_EL[k].setAttribute("aria-hidden", k === v ? "false" : "true"); });
     if(v === "stats") renderStats();
     else if(v === "profile") renderProfile();
-    else if(v === "fridge") frPaint();
+    else if(v === "fridge"){ frPaint(); frSync(false); }
     setNav(v);
     if(!fromHistory){
       try{ history.pushState({ v:v }, "", location.pathname + location.search + (v === "home" ? "" : "#" + v)); }catch(e){}
