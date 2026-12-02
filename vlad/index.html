@@ -2072,7 +2072,7 @@
   function sessSave(){
     if(T.logged || !T.at.length) return null;
     T.logged = true;
-    var t0 = T.at[0], t1 = Date.now(), n = T.at.length;
+    var t0 = T.at[0], t1 = T.endAt || Date.now(), n = T.at.length;
     if(t1 - t0 < SESS_MIN) return null;
 
     var ex = [], seg = [];
@@ -2287,28 +2287,94 @@
     if(auto) beep(T.ph[T.i].kind === "work" ? 880 : 520, 200, .18);
     tmrPaint();
     tlAnchor();
+    tmrPersist();
   }
 
+  // Вебзастосунок на iPhone у фоні не виконується: поки екран заблокований
+  // чи відкрито інший застосунок, JS стоїть. Тому таймер рахує від реального
+  // часу: повернувся — він перемотує всі фази, що минули, і кожній ставить
+  // справжній час початку. Журнал для годинника лишається точним.
   function tmrLoop(){
     var now = Date.now(), d = (now - T.last) / 1000; T.last = now;
     if(T.paused) return;
     var before = Math.ceil(T.left);
     T.left -= d; T.elapsed += d;
-    var after = Math.ceil(T.left);
-    if(after !== before && after > 0 && after <= 3) beep(660, 110, .12);
-    if(T.left <= 0){ tmrNext(true); return; }
+    if(T.left > 0){
+      var after = Math.ceil(T.left);
+      if(after !== before && after <= 3) beep(660, 110, .12);
+      if(now - (T.savedAt || 0) > 5000) tmrPersist();
+      tmrPaint();
+      return;
+    }
+    var over = -T.left;              // скільки секунд тому скінчилась поточна фаза
+    for(;;){
+      if(T.i >= T.ph.length - 1){ T.endAt = now - over * 1000; tmrFinish(); return; }
+      T.i++;
+      T.at[T.i] = now - over * 1000;
+      T.left = T.ph[T.i].dur - over;
+      if(T.left > 0) break;
+      over = -T.left;
+    }
+    // Сигнал — лише якщо перемикання сталося щойно, а не десять хвилин тому у фоні.
+    if(over < 2) beep(T.ph[T.i].kind === "work" ? 880 : 520, 200, .18);
     tmrPaint();
+    tlAnchor();
+    tmrPersist();
   }
 
-  function tmrStart(sections, wIdx){
-    var b = buildPhases(sections);
-    if(!b.phases.length) return;
+  // ── таймер переживає закриття ───────────────────────────────
+  // iOS може вивантажити сторінку у фоні, а людина — закрити застосунок.
+  // Стан тренування лежить у localStorage, і на старті воно піднімається
+  // з того самого місця, вже перемотане до «зараз».
+  var TMR_KEY = "vladTimer_v1";
+  // Відбиток плану: якщо програму змінили між закриттям і відкриттям,
+  // номери фаз уже не ті — тоді не відновлюємо, щоб не зіпсувати журнал.
+  function phSig(ph){
+    var str = ph.map(function(x){
+      return x.kind + ":" + (x.e ? x.e.n : "") + ">" + (x.nextEx ? x.nextEx.n : "") + ":" + (x.set || 0) + ":" + x.dur;
+    }).join("|"), h = 0;
+    for(var k = 0; k < str.length; k++) h = (h * 31 + str.charCodeAt(k)) | 0;
+    return h;
+  }
+  function tmrPersist(){
+    if(!T.on || !T.at.length) return;
+    T.savedAt = Date.now();
+    try{
+      localStorage.setItem(TMR_KEY, JSON.stringify({ w:T.wIdx, sig:phSig(T.ph), i:T.i, left:T.left,
+        el:T.elapsed, last:T.last, paused:T.paused, at:T.at, mini:tmr.classList.contains("mini") }));
+    }catch(e){}
+  }
+  function tmrForget(){ try{ localStorage.removeItem(TMR_KEY); }catch(e){} }
+
+  function tmrRestore(){
+    var sv = null;
+    try{ sv = JSON.parse(localStorage.getItem(TMR_KEY) || "null"); }catch(e){}
+    if(!sv || T.on) return;
+    var w = ROTATION[sv.w];
+    // Старше 6 годин — це вже не тренування, а забуте вікно.
+    if(!w || !sv.at || !sv.at.length || Date.now() - sv.at[0] > 6 * 3600000){ tmrForget(); return; }
+    var b = buildPhases(w.ex);
+    if(!b.phases.length || phSig(b.phases) !== sv.sig || sv.i >= b.phases.length){ tmrForget(); return; }
+    tmrOpen(w.ex, sv.w, b);
+    T.i = sv.i; T.left = sv.left; T.elapsed = sv.el; T.at = sv.at; T.last = sv.last;
+    T.paused = !!sv.paused;
+    $("tmrPause").textContent = T.paused ? "Продовжити" : "Пауза";
+    $("tmrMiniPause").innerHTML = T.paused ? MINI_PLAY : MINI_PAUSE;
+    T.tick = setInterval(tmrLoop, 200);
+    tmrLoop();                       // одразу перемотати до «зараз»
+    if(!T.on) return;                // за час відсутності тренування вже скінчилось
+    if(sv.mini) tmrSetMini(true);
+    else { tmrPaint(); requestAnimationFrame(tlAnchor); }
+  }
+
+  // Відкрити таймер на плані — спільне для нового старту й відновлення.
+  function tmrOpen(sections, wIdx, b){
     T.ph = b.phases; T.nEx = b.list.length; T.i = 0; T.left = b.phases[0].dur;
     buildList(sections, b.list);
     T.total = 0; b.phases.forEach(function(x){ T.total += x.dur; });
     T.elapsed = 0; T.paused = false; T.on = true; T.gifOf = undefined;
     T.wIdx = (wIdx == null ? null : wIdx);
-    T.list = b.list; T.at = []; T.sess = null; T.logged = false;
+    T.list = b.list; T.at = []; T.sess = null; T.logged = false; T.endAt = 0; T.savedAt = 0;
     $("tmrPause").textContent = "Пауза";
     $("tmrPlus").style.display = ""; $("tmrPause").style.display = ""; $("tmrSkip").textContent = "Далі ›";
     tmr.classList.add("open"); tmr.classList.remove("mini");
@@ -2317,6 +2383,13 @@
     tmr.setAttribute("aria-hidden","false");
     document.body.classList.add("noscroll");
     wakeOn();
+  }
+
+  function tmrStart(sections, wIdx){
+    var b = buildPhases(sections);
+    if(!b.phases.length) return;
+    tmrForget();
+    tmrOpen(sections, wIdx, b);
 
     // 3 · 2 · 1 · поїхали
     var go = $("tmrGo"), gn = $("tmrGoN");
@@ -2337,6 +2410,7 @@
         T.last = Date.now();
         T.at = [T.last];
         T.tick = setInterval(tmrLoop, 200);
+        tmrPersist();
       }, 900);
     }
     step();
@@ -2345,6 +2419,7 @@
   function tmrStop(){
     if(T.on) sessSave();             // зупинив раніше — відпрацьоване все одно в журнал
     if(T.tick){ clearInterval(T.tick); T.tick = null; }
+    tmrForget();
     T.on = false;
     tmr.classList.remove("open","rest","mini","away");
     tmr.style.transform = "";
@@ -2360,6 +2435,7 @@
     if(tmr.classList.contains("mini")) tmrSetMini(false);
     beep(880, 180, .2); setTimeout(function(){ beep(1175, 420, .2); }, 220);
     if(T.tick){ clearInterval(T.tick); T.tick = null; }
+    tmrForget();
     var sv = sessSave();
     $("tmrPhase").textContent = "Готово";
     $("tmrName").textContent = "Тренування завершено";
@@ -2405,6 +2481,7 @@
     tmr.style.transform = "";
     tmr.classList.toggle("mini", !!on);
     tmr.setAttribute("aria-hidden", on ? "true" : "false");
+    tmrPersist();
     document.body.classList.toggle("noscroll", !on && T.on);
     if(!on) wakeOn(); else wakeOff();
     tmrPaint();
@@ -2424,10 +2501,13 @@
   }
   function tmrTogglePause(){
     if(!T.on) return;
+    if(!T.paused) tmrLoop();         // спершу дорахувати, скільки минуло до паузи
+    if(!T.on) return;
     T.paused = !T.paused; T.last = Date.now();
     $("tmrPause").textContent = T.paused ? "Продовжити" : "Пауза";
     $("tmrMiniPause").innerHTML = T.paused ? MINI_PLAY : MINI_PAUSE;
     heroLivePaint();
+    tmrPersist();
   }
 
   $("tmrMin").addEventListener("click", function(){ tmrSetMini(true); });
@@ -4062,6 +4142,18 @@
   aiSendBtn.disabled = true;
 
   renderAll();
+
+  // Повернувся в застосунок — одразу перемотати таймер, не чекаючи тіку,
+  // і знову не давати екрану гаснути (iOS знімає wake lock у фоні).
+  document.addEventListener("visibilitychange", function(){
+    if(!T.on) return;
+    if(document.visibilityState === "visible"){
+      if(T.tick) tmrLoop();
+      if(T.on && !tmr.classList.contains("mini")) wakeOn();
+    } else tmrPersist();
+  });
+  window.addEventListener("pagehide", function(){ if(T.on) tmrPersist(); });
+  tmrRestore();
 })();
 </script>
 </body>
