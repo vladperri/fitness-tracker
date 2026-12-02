@@ -2901,7 +2901,9 @@
     if(k < 0) return null;
     var tPart = s.slice(0, k).trim(), vPart = s.slice(k + 1).trim();
     if(!tPart && !vPart) return [];
-    var ts = tPart.split(";"), vs = vPart.split(";");
+    // Роздільник — «;», але якщо Replace у шорткаті не спрацював, лишаються
+    // переноси рядків. Приймаємо обидва, щоб дані не губились через дрібницю.
+    var ts = tPart.split(/\s*[;\r\n]\s*/), vs = vPart.split(/\s*[;\r\n]\s*/);
     if(ts.length !== vs.length) return null;
     var base = parseD(d).getTime(), out = [], miss = 0;
     for(var i = 0; i < ts.length; i++){
