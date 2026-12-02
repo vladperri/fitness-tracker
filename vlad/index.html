@@ -931,6 +931,21 @@
   .mn-empty{font-size:13.5px;color:var(--muted);font-weight:600;line-height:1.5;
     text-align:center;padding:18px 10px 14px}
 
+  /* з'їдене за день — з щоденника, який веде чат; лише читання */
+  .fd-log{background:var(--card2);border-radius:16px;padding:4px 14px;margin-bottom:9px}
+  .fd-log-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:10px 0 4px}
+  .fd-log-h span{letter-spacing:0;text-transform:none;font-size:11px;font-weight:600}
+  .fd-row{display:flex;align-items:center;gap:12px;padding:9px 0}
+  .fd-row + .fd-row{box-shadow:0 -1px 0 rgba(255,255,255,.06)}
+  .fd-row-t{flex:1;min-width:0}
+  .fd-row-t i{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:1px}
+  .fd-row-t b{display:block;font-size:13.5px;font-weight:600;color:var(--ink2);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fd-row-v{flex:none;text-align:right;font-variant-numeric:tabular-nums;line-height:1.3}
+  .fd-row-v b{display:block;font-size:13.5px;font-weight:800;color:var(--ink)}
+  .fd-row-v span{font-size:11px;font-weight:700;color:var(--muted)}
+
   .mn-snack{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--card);
     border:1px solid var(--line);border-radius:14px;margin-bottom:7px;font-size:13.5px;font-weight:600}
   .mn-snack b{flex:1;min-width:0;font-weight:600;color:var(--ink2);
@@ -1354,8 +1369,8 @@
       {n:"Dead Bug", r:"50 секунд", p:"lyingback", c:"Лежачи на спині, руки вгору, коліна зігнуті під 90°. Повільно опускай протилежні руку й ногу, поперек притиснутий до підлоги. Глибокий кор без скручувань.", img:{type:"gif", sprite:"../sprite/0276.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/0276.gif"}},
       {n:"Plank", r:"50 секунд", p:"plank", c:"Фініш. Тіло в лінію, сідниці стисни, таз не провисає.", img:{type:"gif", sprite:"../sprite/3665.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/3665.gif"}}
     ]},
-    {section:"Кардіо · 10 хв · доріжка", items:[
-      {n:"Вигнута доріжка", r:"10 хв ходьба", p:"jump", c:"Верх щойно відпрацював, ноги свіжі — доріжка вантажить лише їх. Без мотора, темп задаєш сам.", img:{type:"gif", sprite:"../sprite/3666.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/3666.gif"}},
+    {section:"Кардіо · 10–20 хв · біг на доріжці", items:[
+      {n:"Вигнута доріжка", r:"10–20 хв біг", p:"jump", c:"Біг у рівному темпі. Верх щойно відпрацював, ноги свіжі — доріжка вантажить лише їх. Без мотора: подаєшся вперед — швидше, назад — повільніше. Пробіг менше 20 хв — «Далі ›».", img:gImg("0684")},
       {n:"AirBike · альтернатива", r:"10 хв", p:"jump", c:"Універсальний запасний варіант на будь-який день. Руки й ноги разом, нуль удару по суглобах.", img:{type:"gif", sprite:"../sprite/2138.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/2138.gif"}}
     ]}
   ];
@@ -1376,8 +1391,8 @@
       {n:"Dead Bug", r:"50 секунд", p:"lyingback", c:"Лежачи на спині, руки вгору, коліна зігнуті під 90°. Повільно опускай протилежні руку й ногу, поперек притиснутий до підлоги. Глибокий кор без скручувань.", img:{type:"gif", sprite:"../sprite/0276.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/0276.gif"}},
       {n:"Plank", r:"50 секунд", p:"plank", c:"Фініш. Тіло в лінію, сідниці стисни, таз не провисає.", img:{type:"gif", sprite:"../sprite/3665.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/3665.gif"}}
     ]},
-    {section:"Кардіо · 10 хв · доріжка", items:[
-      {n:"Вигнута доріжка", r:"10 хв ходьба", p:"jump", c:"Спина вже відпрацювала, тому гребля сьогодні зайва. Доріжка вантажить лише ноги — а вони свіжі. Без мотора, темп задаєш сам.", img:{type:"gif", sprite:"../sprite/3666.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/3666.gif"}},
+    {section:"Кардіо · 10–20 хв · біг на доріжці", items:[
+      {n:"Вигнута доріжка", r:"10–20 хв біг", p:"jump", c:"Біг у рівному темпі. Спина вже відпрацювала, тому гребля сьогодні зайва, а ноги свіжі. Без мотора: подаєшся вперед — швидше, назад — повільніше. Пробіг менше 20 хв — «Далі ›».", img:gImg("0684")},
       {n:"AirBike · альтернатива", r:"10 хв", p:"jump", c:"Універсальний запасний варіант на будь-який день. Руки й ноги разом, нуль удару по суглобах.", img:{type:"gif", sprite:"../sprite/2138.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/2138.gif"}}
     ]}
   ];
@@ -1400,8 +1415,8 @@
       {n:"Dead Bug", r:"50 секунд", p:"lyingback", c:"Лежачи на спині, руки вгору, коліна зігнуті під 90°. Повільно опускай протилежні руку й ногу, поперек притиснутий до підлоги. Глибокий кор без скручувань.", img:{type:"gif", sprite:"../sprite/0276.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/0276.gif"}},
       {n:"Plank", r:"50 секунд", p:"plank", c:"Фініш. Тіло в лінію, сідниці стисни, таз не провисає.", img:{type:"gif", sprite:"../sprite/3665.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/3665.gif"}}
     ]},
-    {section:"Кардіо · 10 хв · доріжка", items:[
-      {n:"Вигнута доріжка", r:"10 хв ходьба", p:"jump", c:"Ноги щойно відпрацювали, тож іди спокійним кроком — це заминка, а не робота. Без мотора, темп задаєш сам.", img:{type:"gif", sprite:"../sprite/3666.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/3666.gif"}},
+    {section:"Кардіо · 10–20 хв · біг на доріжці", items:[
+      {n:"Вигнута доріжка", r:"10–20 хв біг", p:"jump", c:"Ноги щойно відпрацювали, тож біжи легко, у розмовному темпі — це заминка, а не робота. Без мотора: подаєшся вперед — швидше, назад — повільніше. Пробіг менше 20 хв — «Далі ›».", img:gImg("0684")},
       {n:"AirBike · альтернатива", r:"10 хв", p:"jump", c:"Універсальний запасний варіант на будь-який день. Руки й ноги разом, нуль удару по суглобах.", img:{type:"gif", sprite:"../sprite/2138.jpg", gif:"https://raw.githubusercontent.com/omercotkd/exercises-gifs/main/assets/2138.gif"}}
     ]}
   ];
@@ -1419,7 +1434,7 @@
   var WATCH_MAIN = {uk:"Силові тренування", en:"Traditional Strength Training"};
   var WATCH = {
     "Гребний Concept2":        {uk:"Веслування (у приміщенні)", en:"Rowing (Indoor)"},
-    "Вигнута доріжка":         {uk:"Ходьба (у приміщенні)",     en:"Walking (Indoor)"},
+    "Вигнута доріжка":         {uk:"Біг у приміщенні",          en:"Indoor Run"},
     "SkiErg":                  {uk:"Еліптичний тренажер",       en:"Elliptical"},
     "AirBike · альтернатива":  {uk:"Велотренажер (у приміщенні)", en:"Cycling (Indoor)"}
   };
@@ -1476,7 +1491,7 @@
       document.getElementById("signInBtn").onclick=function(){ fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); };
     }
   }
-  if(fbAuth) fbAuth.onAuthStateChanged(function(u){ fbUser=u; updateAuthUI(); stCache=null; if(curView==="profile") renderProfile(); if(u){ syncFromCloud(); ovPull(); chatPull(); frPull(); mnPull(); hwRefresh(); } else { renderWatch(); } });
+  if(fbAuth) fbAuth.onAuthStateChanged(function(u){ fbUser=u; updateAuthUI(); stCache=null; if(curView==="profile") renderProfile(); if(u){ syncFromCloud(); ovPull(); chatPull(); frPull(); mnPull(); hwRefresh(); foodLoad(); } else { renderWatch(); } });
 
   function pad(n){ return n<10?"0"+n:""+n; }
   function fmt(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -1936,7 +1951,8 @@
   // Перетворює рядок підходів ("4 × 8–10", "50 секунд", "10 хв") на план
   function planOf(e){
     var r = e.r || "", m;
-    if(/хв/.test(r))                         return {type:"cardio",  sets:1, work:600, rest:0,  spec:r};
+    // кардіо — за верхом діапазону, як і повтори: «10–20 хв» → 20 хв; раніше закінчив — «Далі ›»
+    if(/хв/.test(r)){ var mn = r.match(/\d+/g); return {type:"cardio", sets:1, work:(mn ? +mn[mn.length-1] : 10) * 60, rest:0, spec:r}; }
     if((m=r.match(/^(\d+)\s*секунд/)))       return {type:"circuit", sets:1, work:+m[1], rest:REST.circuit, spec:r};
     if((m=r.match(/^(\d+)\s*с\s*кожен/)))    return {type:"circuit", sets:1, work:+m[1]*2, rest:REST.circuit, spec:r};
     if((m=r.match(/^(\d+)\s*[×x]\s*(.+)$/))){
@@ -3172,12 +3188,56 @@
   }
 
   function eatenToday(){
+    // Є запис у щоденнику з чату — це і є правда про день. Позначки меню
+    // й перекуси тоді не додаємо, щоб та сама їжа не порахувалась двічі.
+    var fd = foodDay(state.selectedDate);
+    if(fd){
+      var t = { kcal:0, p:0, f:0, c:0 };
+      (fd.items || []).forEach(function(x){ t.kcal += x.kcal || 0; t.p += x.p || 0; t.f += x.f || 0; t.c += x.c || 0; });
+      return { kcal:Math.round(t.kcal), p:Math.round(t.p), f:Math.round(t.f), c:Math.round(t.c) };
+    }
     var en = entry(), mn = MENU[state.selectedDate], tot = {kcal:0,p:0,f:0,c:0};
     if(mn && mn.meals) mn.meals.forEach(function(m){
       if(en.meals && en.meals[m.slot]) tot = addT(tot, sumItems(m.items));
     });
     (en.snacks || []).forEach(function(s){ tot = addT(tot, sumItems([s])); });
     return tot;
+  }
+
+  // ── щоденник їжі з чату ──────────────────────────────────────
+  // Що з'їдено, рахує чат Workout і кладе у vlad/food.enc. Репо публічне,
+  // тож файл зашифрований AES-GCM; ключ — SHA-256 від «vlad-food:» + UID
+  // власника. UID у коді немає: він приходить із входу через Google, тож
+  // без входу файл — просто шум.
+  var FOOD = null, foodBusy = false;
+  function foodDay(d){ return (FOOD && FOOD.days && FOOD.days[d]) || null; }
+  function foodLoad(){
+    if(foodBusy || !fbUser || !(window.crypto && crypto.subtle && window.TextEncoder)) return;
+    foodBusy = true;
+    Promise.all([
+      fetch("food.enc?t=" + Date.now(), { cache:"no-store" }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }),
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode("vlad-food:" + fbUser.uid))
+    ]).then(function(x){
+      var bin = atob(x[0].replace(/\s+/g, "")), raw = new Uint8Array(bin.length);
+      for(var i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
+      return crypto.subtle.importKey("raw", x[1], "AES-GCM", false, ["decrypt"]).then(function(k){
+        return crypto.subtle.decrypt({ name:"AES-GCM", iv:raw.slice(0, 12) }, k, raw.slice(12));
+      });
+    }).then(function(buf){
+      FOOD = JSON.parse(new TextDecoder().decode(buf));
+      renderMenu();
+    }).catch(function(){}).then(function(){ foodBusy = false; });
+  }
+  function foodLogHtml(fd){
+    var items = fd.items || [];
+    if(!items.length) return "";
+    var r1 = function(v){ return String(Math.round(v)); };
+    return '<div class="fd-log"><div class="fd-log-h">Зʼїдено<span>з чату' + (fd.upd ? ' · ' + esc(fd.upd) : '') + '</span></div>'
+      + items.map(function(x){
+          return '<div class="fd-row"><div class="fd-row-t"><i>' + esc((x.at ? x.at + " · " : "") + (x.t || "")) + '</i>'
+            + '<b>' + esc(x.n || "") + '</b></div>'
+            + '<div class="fd-row-v"><b>' + r1(x.kcal || 0) + ' ккал</b><span>Б ' + r1(x.p || 0) + '</span></div></div>';
+        }).join("") + '</div>';
   }
 
   // ── екран холодильника ────────────────────────────────────────
@@ -3795,6 +3855,8 @@
           +       ' · ' + (isTrain() ? "+" : "−") + GOAL_SWING + '</button>'
           +   '</div></div>';
 
+    var fdNow = foodDay(state.selectedDate);
+    if(fdNow) h += foodLogHtml(fdNow);
     if(mn && mn.note) h += '<div class="mn-note">' + esc(mn.note) + '</div>';
 
     var meals = (mn && mn.meals) ? mn.meals : [];
@@ -4153,6 +4215,8 @@
     } else tmrPersist();
   });
   window.addEventListener("pagehide", function(){ if(T.on) tmrPersist(); });
+  // щоденник оновлюється пушем у репо — підтягуємо, коли повернувся в застосунок
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") foodLoad(); });
   tmrRestore();
 })();
 </script>
