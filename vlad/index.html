@@ -2864,6 +2864,9 @@
     var dup = raw ? rawDup(raw) : [];
     if(dup.length) html += '<div class="hw-warn">Шорткат прислав кроки замість: ' + dup.map(function(k){ return k[1]; }).join(", ")
                          + '. У workout-split ці блоки беруть змінну з Find для Steps — перевір через Reveal Action.</div>';
+    if(raw && rawTwin(rawSeries(raw.steps, d)))
+      html += '<div class="hw-warn">Кроки й кілометри за день пораховані двічі — з iPhone і з годинника. '
+            + 'У шорткатах workout і workout-split додай до кожного Find фільтр Source → годинник.</div>';
     if(bad) html += '<div class="hw-warn">Тренування вийшло більшим за весь день. Найчастіше денні підсумки '
                   + 'записані раніше, ніж воно закінчилось, — онови дані з годинника. Не зникне — перевір '
                   + 'фільтр Source у шорткаті.</div>';
@@ -2986,6 +2989,17 @@
     if(!st || st === "|") return out;
     [["kcal","ккал"], ["distanceKm","км"], ["hrAvg","пульс"]].forEach(function(k){ if(n(raw[k[0]]) === st) out.push(k); });
     return out;
+  }
+  // iPhone і годинник пишуть кроки паралельно. Health показує за кожну хвилину
+  // одне джерело, а Find Health Samples віддає обидва — сума виходить завищеною.
+  // Ознака: два заміри по 150+ кроків стартують у межах 40 с. Один пристрій так
+  // не може — це 225+ кроків за хвилину.
+  function rawTwin(arr){
+    if(!arr) return false;
+    var a = arr.filter(function(p){ return p[1] >= 150; }).sort(function(x, y){ return x[0] - y[0]; }), n = 0;
+    for(var i = 0; i < a.length; i++)
+      for(var j = i + 1; j < a.length && a[j][0] - a[i][0] <= 40000; j++) n++;
+    return n >= 2;
   }
   function rawSegs(d, raw){
     var S = { steps: rawSeries(raw.steps, d), km: rawSeries(raw.distanceKm, d),
@@ -3754,6 +3768,11 @@
     var t = prTest, d = String(t.date || todayStr());
     var at = "тест " + (String(t.start || "").split("T")[1] || "");
     var hr = rawSeries(t.hrAvg, d), kc = rawSeries(t.kcal, d), st = rawSeries(t.steps, d), km = rawSeries(t.distanceKm, d);
+    // Ряд-копія кроків — не дані, а блок шорткату з чужою змінною: показуємо це, а не «23 735 ккал».
+    var dup = rawDup(t).map(function(k){ return k[1]; });
+    if(dup.indexOf("ккал") >= 0) kc = null;
+    if(dup.indexOf("км") >= 0) km = null;
+    if(dup.indexOf("пульс") >= 0) hr = null;
     // Немає «|» або часів і значень різна кількість — шорткат старий чи зібраний не так.
     if(!hr && !kc && !st && !km) return at + " · формат не розпізнано, звір шорткат з інструкцією";
     var cnt = function(a){ return a ? a.length : 0; };
@@ -3765,9 +3784,11 @@
     var int = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
     var bits = [];
     if(hr) bits.push("пульс " + (hr.length ? int(hr.reduce(function(sm, p){ return sm + p[1]; }, 0) / hr.length) : "—"));
-    bits.push(kc ? int(all(kc)) + " ккал" : "ккал —");
+    if(kc || dup.indexOf("ккал") < 0) bits.push(kc ? int(all(kc)) + " ккал" : "ккал —");
     bits.push(st ? int(all(st)) + " кроків" : "кроки —");
     if(km) bits.push((Math.round(all(km) * 10) / 10).toFixed(1).replace(".", ",") + " км");
+    if(dup.length) bits.push(dup.join(", ") + " = кроки, перев'яжи блоки");
+    if(rawTwin(st)) bits.push("кроки двічі: iPhone + годинник");
     return at + " · " + bits.join(" · ");
   }
 
