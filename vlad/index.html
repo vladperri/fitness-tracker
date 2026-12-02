@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     /* Фон, картки й сірі — з RevoFit: справжній чорний дає межу,
@@ -62,9 +62,9 @@
   /* Фон тільки на html: суцільний фон на body накривав би світіння. */
   html,body{color:var(--ink)}
   body{
-    /* Montserrat, а не Hanken Grotesk: у Hanken немає кирилиці, і весь
-       український текст падав на системний шрифт. */
-    font-family:'Montserrat',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    /* Wix Madefor Display — найближчий безкоштовний до Proxima Nova з RevoFit
+       (звіряли форми літер). Hanken не підійшов: у ньому немає кирилиці. */
+    font-family:'Wix Madefor Display',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
     max-width:480px;margin:0 auto;
     /* Низ очищено під нижнє меню — інакше воно накриває футер
@@ -228,6 +228,8 @@
   .hero-lv-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
     font-size:16px;font-weight:700;margin-top:4px;line-height:1.2}
   .hero-lv-time{flex:none;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  /* клітинка під цифру: у шрифті немає табличних цифр, без неї таймер смикається щосекунди */
+  .dg{display:inline-block;width:.68em;text-align:center;letter-spacing:0}
   .hero-lv-p{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#000;
     flex:none;display:grid;place-items:center;cursor:pointer;padding:0}
   .hero-lv-p svg{width:16px;height:16px}
@@ -785,9 +787,8 @@
   .tmr-vrow .tmr-wm{grid-column:1 / -1;justify-self:center;margin:8px 0 0}
   .tmr-gif.on ~ .tmr-wm{grid-column:auto;justify-self:stretch;max-width:none;height:156px;margin:8px 0 0;border-radius:24px;
     flex-direction:column;align-items:flex-start;justify-content:space-between;gap:0;padding:12px 13px 14px}
-  /* Montserrat ширший за Hanken: щільніше, щоб українська назва режиму влазила в один рядок */
-  .tmr-gif.on ~ .tmr-wm .tmr-wm-t b{white-space:normal;font-size:14px;letter-spacing:-.02em;line-height:1.16}
-  .tmr-gif.on ~ .tmr-wm .tmr-wm-t u{margin-top:5px;font-size:11px;letter-spacing:-.01em}
+  .tmr-gif.on ~ .tmr-wm .tmr-wm-t b{white-space:normal;font-size:15px;line-height:1.16}
+  .tmr-gif.on ~ .tmr-wm .tmr-wm-t u{margin-top:5px}
 
   /* відкритий таймер — аркуш із заокругленим верхом, як міні-бар */
   .tmr.open:not(.mini){top:calc(env(safe-area-inset-top) + 6px);bottom:0;height:auto;
@@ -1615,7 +1616,7 @@
     document.getElementById("hlC").textContent = (p.ei + (p.between ? 2 : 1)) + " / " + T.nEx;
     document.getElementById("hlPh").textContent = document.getElementById("tmrPhase").textContent;
     document.getElementById("hlN").textContent = p.between && p.nextEx ? p.nextEx.n : (p.e ? p.e.n : "");
-    document.getElementById("hlT").textContent = mmss(Math.ceil(Math.max(0, T.left)));
+    tabNum(document.getElementById("hlT"), mmss(Math.ceil(Math.max(0, T.left))));
     var bar = document.getElementById("hlBar");
     bar.style.width = Math.min(100, Math.max(0, (1 - T.left / p.dur) * 100)) + "%";
     bar.classList.toggle("rest", rest);
@@ -1968,6 +1969,9 @@
     return t;
   }
   function mmss(s){ var m=Math.floor(s/60), x=s%60; return m+":"+(x<10?"0":"")+x; }
+  // У Wix Madefor «1» вужча за «0»: без однакових клітинок цифри тікаючого таймера стрибають.
+  // Зовнішній span — один рядок: кільце таймера — grid, і кожна цифра інакше стала б окремим рядком.
+  function tabNum(el, t){ el.innerHTML = '<span>' + String(t).replace(/\d/g, '<span class="dg">$&</span>') + '</span>'; }
 
   // ── звук ──────────────────────────────────────────────────────
   var actx=null;
@@ -2235,7 +2239,7 @@
 
     if(T.gifOf !== show){ setGif(show); T.gifOf = show; }
 
-    $("tmrTime").textContent = mmss(Math.ceil(T.left));
+    tabNum($("tmrTime"), mmss(Math.ceil(T.left)));
     $("tmrArc").style.strokeDashoffset = String(ARC * (1 - T.left / p.dur));
     $("tmrCount").textContent = (p.ei + (p.between ? 2 : 1)) + " / " + T.nEx;
     $("tmrAway").textContent = mmss(Math.ceil(T.left));
@@ -2247,7 +2251,7 @@
       ? (p.between && p.nextEx ? "Далі: " + p.nextEx.n : p.e ? p.e.n : "")
       : (p.e ? p.e.n : "");
     $("tmrMiniPhase").textContent = $("tmrPhase").textContent;
-    $("tmrMiniTime").textContent = mmss(Math.ceil(T.left));
+    tabNum($("tmrMiniTime"), mmss(Math.ceil(T.left)));
     if(tmr.classList.contains("mini")) heroLivePaint();
   }
 
