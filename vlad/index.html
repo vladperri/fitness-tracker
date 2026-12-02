@@ -2537,12 +2537,18 @@
       loadWatch(d);
       return;
     }
-    // Відрізки, які записав таймер трекера. Поки для них немає документів
-    // у workouts — кнопка нагорі й помітна; коли є — тихе «Оновити» внизу.
+    // Відрізки, які записав таймер трекера. Поки сирих замірів за день немає
+    // або їх зняли раніше, ніж закінчився останній відрізок, — кнопка нагорі
+    // й помітна; коли є — тихе «Підтягнути знову» внизу.
     var segs = sessSegs(d);
-    var ws = (c && c !== "none" && c.w ? c.w : []).filter(function(w){ return hwVal(w,"type") !== "Test"; });
-    var have = {}; ws.forEach(function(w){ if(w.id) have[w.id] = 1; });
-    var pending = segs.some(function(g){ return !have[g.id]; });
+    var docs = (c && c !== "none" && c.w ? c.w : []);
+    var raw = null;
+    docs.forEach(function(w){ if(hwVal(w,"type") === "Raw") raw = w; });
+    // Є сирі заміри — відрізки рахуємо з них. Старі записи відрізків (коли
+    // шорткат рахував сам і віддавав порожнє) тоді не беремо, щоб не задвоїти.
+    var ws = raw ? rawSegs(d, raw)
+                 : docs.filter(function(w){ var t = hwVal(w,"type"); return t !== "Test" && t !== "Raw"; });
+    var pending = segs.length > 0 && (!raw || rawAt(raw) + 60000 <= segs[segs.length - 1].b);
     var span = segs.length ? hhmm(segs[0].a) + "–" + hhmm(segs[segs.length - 1].b) : "";
     var syncTop = (segs.length && pending)
       ? '<div class="hw-sync"><div class="hw-sync-t"><b>' + span + '</b>'
@@ -2747,26 +2753,79 @@
     return out;
   }
 
-  // head — готові поля документа; шорткат дописує до них свої п'ять чисел і секрет.
-  // from / to — у вигляді, який Shortcuts сам розуміє як дату.
-  function segItems(d, segs){
-    return segs.map(function(g){
-      var f = { id:g.id, date:d, type:g.m,
-                start: fmt(new Date(g.a)) + "T" + hhmm(g.a),
-                end:   fmt(new Date(g.b)) + "T" + hhmm(g.b),
-                durationMin: String(Math.max(1, Math.round((g.b - g.a) / 60000))) };
-      var head = Object.keys(f).map(function(k){
-        return JSON.stringify(k) + ':{"stringValue":' + JSON.stringify(f[k]) + '}';
-      }).join(",");
-      // fromAgo / toAgo — скільки хвилин тому почався й закінчився відрізок.
-      // Шорткат рахує з них дату дією Adjust Date від поточного часу: текст
-      // «2026-12-02 16:24:00» Get Dates на телефоні з українським регіоном не розпізнає.
-      var now = Date.now();
-      return { from: stampOf(g.a), to: stampOf(g.b),
-               fromAgo: String(Math.max(0, Math.round((now - g.a) / 60000))),
-               toAgo:   String(Math.max(0, Math.round((now - g.b) / 60000))),
-               url: FS_WK + g.id + "?key=" + FB_CONFIG.apiKey, head: head };
+  // Фільтр дат у «Find Health Samples» рахує лише цілі дні: найменша одиниця
+  // «is in the last» — days, а «is between» відкидає години (за весь день
+  // віддав нуль). Тож вікно окремого відрізка шорткат порахувати не може.
+  // Він віддає ВСІ заміри дня рядком «час;час;…|значення;значення;…», а ділить
+  // їх по відрізках трекер. Правила workouts дозволяють лише відомі поля, тому
+  // steps / distanceKm / kcal / hrAvg у записі Raw (і Test) несуть сирі ряди,
+  // а не підсумки.
+  //
+  // fromAgo — хвилин від полудня потрібного дня до зараз: шорткат віднімає їх
+  // від Current Date і бере «Start Date is on» отриманої дати. Полудень — щоб
+  // похибка в кілька хвилин не перескочила через північ.
+  function rawItem(d, id, type){
+    var now = Date.now(), noon = parseD(d); noon.setHours(12, 0, 0, 0);
+    var f = { id:id, date:d, type:type, start: fmt(new Date(now)) + "T" + hhmm(now) };
+    var head = Object.keys(f).map(function(k){
+      return JSON.stringify(k) + ':{"stringValue":' + JSON.stringify(f[k]) + '}';
+    }).join(",");
+    return { fromAgo: String(Math.max(0, Math.round((now - noon.getTime()) / 60000))),
+             url: FS_WK + id + "?key=" + FB_CONFIG.apiKey, head: head };
+  }
+
+  // «17:06:23» (формат HH:mm:ss у шорткаті) або повна дата з часом — беремо
+  // години й хвилини, де б вони не стояли. Без секунд — середина хвилини.
+  var RAW_T = /(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?\s*[Mm])?/;
+  // Ряд «час;…|значення;…» → [[мс, число], …]. null — формат не розпізнано
+  // (немає «|», або часів і значень різна кількість); [] — замірів не було.
+  function rawSeries(v, d){
+    var s = String(v == null ? "" : v), k = s.indexOf("|");
+    if(k < 0) return null;
+    var tPart = s.slice(0, k).trim(), vPart = s.slice(k + 1).trim();
+    if(!tPart && !vPart) return [];
+    var ts = tPart.split(";"), vs = vPart.split(";");
+    if(ts.length !== vs.length) return null;
+    var base = parseD(d).getTime(), out = [], miss = 0;
+    for(var i = 0; i < ts.length; i++){
+      var m = RAW_T.exec(ts[i]), n = hwNum(vs[i]);
+      if(!m){ miss++; continue; }
+      if(n == null) continue;
+      var h = +m[1];
+      if(m[4]) h = h % 12 + (/p/i.test(m[4]) ? 12 : 0);
+      var sec = m[3] != null ? +m[3] : 30;
+      out.push([base + ((h * 60 + (+m[2])) * 60 + sec) * 1000, n]);
+    }
+    return miss > ts.length / 2 ? null : out;
+  }
+  function rawSum(arr, a, b){
+    if(!arr) return null;
+    var s = 0; arr.forEach(function(p){ if(p[0] >= a && p[0] < b) s += p[1]; });
+    return s;
+  }
+  // Відрізки з таймера + сирі заміри → записи в тому ж вигляді, що колись писав
+  // шорткат: решта блоку годинника рахує з них, як і раніше.
+  function rawSegs(d, raw){
+    var S = { steps: rawSeries(raw.steps, d), km: rawSeries(raw.distanceKm, d),
+              kcal: rawSeries(raw.kcal, d), hr: rawSeries(raw.hrAvg, d) };
+    return sessSegs(d).map(function(g){
+      var o = { id:g.id, date:d, type:g.m,
+                start: fmt(new Date(g.a)) + "T" + hhmm(g.a), end: fmt(new Date(g.b)) + "T" + hhmm(g.b),
+                durationMin: (g.b - g.a) / 60000,
+                steps: rawSum(S.steps, g.a, g.b), distanceKm: rawSum(S.km, g.a, g.b),
+                kcal: rawSum(S.kcal, g.a, g.b), hrAvg: null, hrMax: null };
+      if(S.hr){
+        var n = 0, sum = 0, mx = null;
+        S.hr.forEach(function(p){ if(p[0] >= g.a && p[0] < g.b){ n++; sum += p[1]; mx = Math.max(mx || 0, p[1]); } });
+        if(n){ o.hrAvg = sum / n; o.hrMax = mx; }
+      }
+      return o;
     });
+  }
+  // Коли шорткат зняв заміри: поле start запису Raw / Test.
+  function rawAt(raw){
+    var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String((raw && raw.start) || ""));
+    return m ? parseD(m[1]).getTime() + ((+m[2]) * 60 + (+m[3])) * 60000 : 0;
   }
 
   function runSplit(items){
@@ -2775,18 +2834,12 @@
     location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SC_SPLIT)
                   + "&input=text&text=" + encodeURIComponent(JSON.stringify({ segs: items }));
   }
-  function wSync(d){ runSplit(segItems(d, sessSegs(d))); }
+  function wSync(d){ if(sessSegs(d).length) runSplit([rawItem(d, d + "-raw", "Raw")]); }
 
-  // Тест зв'язки: увесь сьогоднішній день як один відрізок типу Test у
-  // workouts/test. Коротке вікно не годиться: якщо годинник був на зарядці чи
-  // людина сиділа, Health за нього чесно нічого не віддає, і не зрозуміло —
-  // зламаний шорткат чи просто нема даних. За день дані є завжди, і цифри
-  // можна звірити з денним блоком на головній.
+  // Тест зв'язки: ті самі сирі заміри за сьогодні, але в workouts/test.
+  // Суми за день мають зійтися з денним блоком на головній.
   // У підсумки дня тест не потрапляє — показується лише в профілі.
-  function wTest(){
-    var now = Date.now(), d = todayStr(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    runSplit(segItems(d, [{ m:"Test", a: t0.getTime(), b: now, id:"test" }]));
-  }
+  function wTest(){ runSplit([rawItem(todayStr(), "test", "Test")]); }
 
   // Повернулись зі Shortcuts — перечитуємо, що він записав.
   document.addEventListener("visibilitychange", function(){
@@ -3399,15 +3452,26 @@
   // Останній тест зв'язки шорткату: undefined — ще не читали, null — нема.
   var prTest;
   function prTestLine(){
-    if(prTest === undefined) return "порахує весь сьогоднішній день";
-    if(!prTest) return "ще не запускався · порахує сьогоднішній день";
-    var t = prTest, n = function(k){ var v = hwNum(t[k]); return v == null ? "—" : Math.round(v); };
-    var hm = function(k){ return String(t[k] || "").split("T")[1] || ""; };
-    var at = hm("start") + (hm("end") ? "–" + hm("end") : "");
-    // Запис є, а цифр нема — шорткат спрацював, але Health за це вікно нічого не віддав.
-    if(hwNum(t.kcal) == null && hwNum(t.steps) == null && hwNum(t.hrAvg) == null)
-      return "тест " + at + " · записано, але Health нічого не віддав за це вікно";
-    return "тест " + at + " · пульс " + n("hrAvg") + " · " + n("kcal") + " ккал · " + n("steps") + " кроків";
+    if(prTest === undefined) return "зніме заміри за сьогодні";
+    if(!prTest) return "ще не запускався · зніме заміри за сьогодні";
+    var t = prTest, d = String(t.date || todayStr());
+    var at = "тест " + (String(t.start || "").split("T")[1] || "");
+    var hr = rawSeries(t.hrAvg, d), kc = rawSeries(t.kcal, d), st = rawSeries(t.steps, d), km = rawSeries(t.distanceKm, d);
+    // Немає «|» або часів і значень різна кількість — шорткат старий чи зібраний не так.
+    if(!hr && !kc && !st && !km) return at + " · формат не розпізнано, звір шорткат з інструкцією";
+    var cnt = function(a){ return a ? a.length : 0; };
+    if(!cnt(hr) && !cnt(kc) && !cnt(st) && !cnt(km))
+      return at + ([hr, kc, st, km].some(function(a){ return !a; })
+        ? " · частину рядів не розпізнано, звір шорткат з інструкцією"
+        : " · записано, але Health нічого не віддав");
+    var all = function(a){ return rawSum(a, 0, Infinity); };
+    var int = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
+    var bits = [];
+    if(hr) bits.push("пульс " + (hr.length ? int(hr.reduce(function(sm, p){ return sm + p[1]; }, 0) / hr.length) : "—"));
+    bits.push(kc ? int(all(kc)) + " ккал" : "ккал —");
+    bits.push(st ? int(all(st)) + " кроків" : "кроки —");
+    if(km) bits.push((Math.round(all(km) * 10) / 10).toFixed(1).replace(".", ",") + " км");
+    return at + " · " + bits.join(" · ");
   }
 
   function renderProfile(){
