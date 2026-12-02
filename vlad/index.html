@@ -2758,7 +2758,14 @@
       var head = Object.keys(f).map(function(k){
         return JSON.stringify(k) + ':{"stringValue":' + JSON.stringify(f[k]) + '}';
       }).join(",");
-      return { from: stampOf(g.a), to: stampOf(g.b), url: FS_WK + g.id + "?key=" + FB_CONFIG.apiKey, head: head };
+      // fromAgo / toAgo — скільки хвилин тому почався й закінчився відрізок.
+      // Шорткат рахує з них дату дією Adjust Date від поточного часу: текст
+      // «2026-12-02 16:24:00» Get Dates на телефоні з українським регіоном не розпізнає.
+      var now = Date.now();
+      return { from: stampOf(g.a), to: stampOf(g.b),
+               fromAgo: String(Math.max(0, Math.round((now - g.a) / 60000))),
+               toAgo:   String(Math.max(0, Math.round((now - g.b) / 60000))),
+               url: FS_WK + g.id + "?key=" + FB_CONFIG.apiKey, head: head };
     });
   }
 
