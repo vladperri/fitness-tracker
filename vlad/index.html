@@ -2777,13 +2777,15 @@
   }
   function wSync(d){ runSplit(segItems(d, sessSegs(d))); }
 
-  // Тест зв'язки: година, що закінчилась пів години тому, як один відрізок
-  // типу Test у workouts/test. Не «останні 20 хв»: годинник досилає дані
-  // в Health із запізненням, і свіже вікно приходило порожнім.
+  // Тест зв'язки: увесь сьогоднішній день як один відрізок типу Test у
+  // workouts/test. Коротке вікно не годиться: якщо годинник був на зарядці чи
+  // людина сиділа, Health за нього чесно нічого не віддає, і не зрозуміло —
+  // зламаний шорткат чи просто нема даних. За день дані є завжди, і цифри
+  // можна звірити з денним блоком на головній.
   // У підсумки дня тест не потрапляє — показується лише в профілі.
   function wTest(){
-    var now = Date.now(), d = todayStr();
-    runSplit(segItems(d, [{ m:"Test", a: now - 90 * 60000, b: now - 30 * 60000, id:"test" }]));
+    var now = Date.now(), d = todayStr(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    runSplit(segItems(d, [{ m:"Test", a: t0.getTime(), b: now, id:"test" }]));
   }
 
   // Повернулись зі Shortcuts — перечитуємо, що він записав.
@@ -3397,8 +3399,8 @@
   // Останній тест зв'язки шорткату: undefined — ще не читали, null — нема.
   var prTest;
   function prTestLine(){
-    if(prTest === undefined) return "запише годину до пів години тому як тест";
-    if(!prTest) return "ще не запускався · запише годину до пів години тому";
+    if(prTest === undefined) return "порахує весь сьогоднішній день";
+    if(!prTest) return "ще не запускався · порахує сьогоднішній день";
     var t = prTest, n = function(k){ var v = hwNum(t[k]); return v == null ? "—" : Math.round(v); };
     var hm = function(k){ return String(t[k] || "").split("T")[1] || ""; };
     var at = hm("start") + (hm("end") ? "–" + hm("end") : "");
