@@ -673,6 +673,7 @@
     font-variant-numeric:tabular-nums}
   .hw-gap{height:8px}
   .hw-warn{font-size:12px;color:var(--warn);font-weight:600;line-height:1.45;margin-top:10px}
+  .hw-fix{font-size:12px;color:var(--muted);font-weight:600;line-height:1.45;margin-top:10px}
   /* відрізки з таймера, які ще чекають на дані годинника */
   .hw-sync{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:16px;
     padding:12px 12px 12px 14px;margin-bottom:12px}
@@ -1512,7 +1513,7 @@
       document.getElementById("signInBtn").onclick=function(){ fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); };
     }
   }
-  if(fbAuth) fbAuth.onAuthStateChanged(function(u){ fbUser=u; updateAuthUI(); stCache=null; if(curView==="profile") renderProfile(); if(u){ syncFromCloud(); ovPull(); chatPull(); frPull(); mnPull(); hwRefresh(); foodLoad(); } else { renderWatch(); } });
+  if(fbAuth) fbAuth.onAuthStateChanged(function(u){ fbUser=u; updateAuthUI(); stCache=null; if(curView==="profile") renderProfile(); if(u){ syncFromCloud(); ovPull(); chatPull(); frPull(); mnPull(); hwRefresh(); foodLoad(); hfixLoad(); } else { renderWatch(); } });
 
   function pad(n){ return n<10?"0"+n:""+n; }
   function fmt(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -2697,6 +2698,7 @@
     // й помітна; коли є — тихе «Підтягнути знову» внизу.
     var segs = sessSegs(d);
     var docs = (c && c !== "none" && c.w ? c.w : []);
+    var hd = hwFix(d, c && c !== "none" ? c.h : null);
     var raw = null;
     docs.forEach(function(w){ if(hwVal(w,"type") === "Raw") raw = w; });
     // Перехідний випадок: тренування йшло ще на старій сторінці, яка слала
@@ -2729,14 +2731,14 @@
       for(var i = 0; i < b.length; i++) b[i].onclick = function(){ wSync(d); };
     }
 
-    if(c === "none" || (!c.h && !ws.length)){
+    if(!hd && !ws.length){
       box.innerHTML = syncTop + '<div class="hw-empty">За цей день даних з годинника ще немає. '
                     + 'Вони зʼявляться після того, як відпрацює шорткат workout.</div>';
       bindSync();
       return;
     }
 
-    var h = c.h || {}, N = hwNum;
+    var h = hd || {}, N = hwNum;
     var day = { steps: N(hwVal(h,"steps")), km: N(hwVal(h,"distanceKm")),
                 kcal: N(hwVal(h,"activeKcal")), hr: N(hwVal(h,"hrAvg")),
                 rest: N(hwVal(h,"restingHR")), walk: N(hwVal(h,"walkingHR")) };
@@ -2850,7 +2852,7 @@
                            [day.km == null ? null : km(day.km), "км"],
                            [day.hr == null ? null : Math.round(day.hr), "пульс сер."]]);
       if(sum || tot) html += '<div class="hw-lbl">Разом за день</div>' + sum + (sum && tot ? '<div class="hw-gap"></div>' : '') + tot;
-    } else if(c.h){
+    } else if(hd){
       // День без тренувань: лише денна активність, «разом» тут нічого не додає.
       var dt = tilesHtml([[day.steps == null ? null : int(day.steps), "кроків"],
                           [day.km == null ? null : km(day.km), "км"],
@@ -2864,7 +2866,12 @@
     var dup = raw ? rawDup(raw) : [];
     if(dup.length) html += '<div class="hw-warn">Шорткат прислав кроки замість: ' + dup.map(function(k){ return k[1]; }).join(", ")
                          + '. У workout-split ці блоки беруть змінну з Find для Steps — перевір через Reveal Action.</div>';
-    if(raw && rawTwin(rawSeries(raw.steps, d)))
+    if(h._fix && h._fix.length){
+      var fw = h._fix.join(", ").replace(/, ([^,]*)$/, " і $1");
+      html += '<div class="hw-fix">' + fw.charAt(0).toUpperCase() + fw.slice(1) + ' за цей день виправлені за «Здоровʼям»: '
+            + 'шорткат тоді складав iPhone і годинник.</div>';
+    }
+    else if(raw && rawTwin(rawSeries(raw.steps, d)))
       html += '<div class="hw-warn">Кроки й кілометри за день пораховані двічі — з iPhone і з годинника. '
             + 'У шорткатах workout і workout-split додай до кожного Find фільтр Source → годинник.</div>';
     if(bad) html += '<div class="hw-warn">Тренування вийшло більшим за весь день. Найчастіше денні підсумки '
@@ -3363,9 +3370,9 @@
   // напевно, а активні дорахуються, коли шорткат знову оновить день.
   var BMR = 1929;
   function burnOf(d){
-    var c = hwCache[d];
-    if(!c || c === "none" || !c.h) return null;
-    var a = hwNum(hwVal(c.h, "activeKcal"));
+    var c = hwCache[d], h = hwFix(d, c && c !== "none" ? c.h : null);
+    if(!h) return null;
+    var a = hwNum(hwVal(h, "activeKcal"));
     return a == null ? null : { active:a, total:a + BMR };
   }
   // Зашифрований файл поруч зі сторінкою → JSON. Той самий ключ для
@@ -3382,6 +3389,34 @@
         return crypto.subtle.decrypt({ name:"AES-GCM", iv:raw.slice(0, 12) }, k, raw.slice(12));
       });
     }).then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+  // Виправлені денні підсумки. До фільтра Source шорткат складав кроки з iPhone
+  // і годинника, а пише він лише сьогоднішній день — минулі записи у Firestore
+  // так і лишаються завищеними. Правильні числа (з «Здоровʼя») лежать у fix.enc
+  // тим самим ключем, що й щоденник: {days:{"yyyy-MM-dd":{steps,km,kcal}}}.
+  // Підміняємо при читанні, а не при завантаженні — тоді не важливо, що прийде першим.
+  var HFIX = {}, hfixBusy = false, hfixSig = "";
+  function hwFix(d, h){
+    var f = HFIX[d];
+    if(!f) return h;
+    var o = {}, k, what = [];
+    if(h) for(k in h) o[k] = h[k];
+    if(f.steps != null){ o.steps = f.steps; what.push("кроки"); }
+    if(f.km != null){ o.distanceKm = f.km; what.push("км"); }
+    if(f.kcal != null){ o.activeKcal = f.kcal; what.push("активні ккал"); }
+    o._fix = what;
+    return o;
+  }
+  function hfixLoad(){
+    if(hfixBusy || !encOk()) return;
+    hfixBusy = true;
+    decEnc("fix.enc").then(function(j){
+      var days = (j && j.days) || {}, sig = JSON.stringify(days);
+      if(sig === hfixSig) return;
+      hfixSig = sig; HFIX = days;
+      renderWatch(); renderMenu();
+      if(curView === "stats") renderStats();
+    }).catch(function(){}).then(function(){ hfixBusy = false; });
   }
   function foodLoad(){
     if(foodBusy || !encOk()) return;
@@ -3711,6 +3746,7 @@
     box.innerHTML = h + '<div class="pg-empty">Завантажую дані з годинника…</div>';
 
     loadStats().then(function(rows){
+      if(rows) rows = rows.map(function(r){ return { d:r.d, v:hwFix(r.d, r.v) }; });
       if(curView !== "stats") return;
       if(!rows){
         box.innerHTML = h + '<div class="pg-empty">Увійди в профілі, щоб побачити дані з годинника.</div>';
@@ -4395,7 +4431,7 @@
   });
   window.addEventListener("pagehide", function(){ if(T.on) tmrPersist(); });
   // щоденник оновлюється пушем у репо — підтягуємо, коли повернувся в застосунок
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") foodLoad(); });
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible"){ foodLoad(); hfixLoad(); } });
   tmrRestore();
 })();
 </script>

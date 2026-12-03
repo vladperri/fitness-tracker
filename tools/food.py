@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
-"""Зашифровані дані для трекера Влада: vlad/food.enc (щоденник їжі)
-і vlad/fridge.enc (покупки з чеків Сільпо для холодильника).
+"""Зашифровані дані для трекера Влада: vlad/food.enc (щоденник їжі),
+vlad/fridge.enc (покупки з чеків Сільпо для холодильника) і vlad/fix.enc
+(виправлені денні підсумки годинника).
 
 Репо публічне, тому щоденник лежить зашифрованим (AES-GCM). Ключ —
 SHA-256 від «vlad-food:» + Firebase UID власника. UID сюди не пишемо:
 він є лише в документі проєкту «Інфраструктура». Передавай його через
 змінну оточення FOOD_UID.
 
-  FOOD_UID=… python3 tools/food.py dec [fridge]             → JSON у stdout
-  FOOD_UID=… python3 tools/food.py enc food.json [fridge]   → перезаписує vlad/food.enc
-                                                              (або vlad/fridge.enc)
+  FOOD_UID=… python3 tools/food.py dec [fridge|fix]         → JSON у stdout
+  FOOD_UID=… python3 tools/food.py enc food.json [fridge|fix] → перезаписує vlad/food.enc
+                                                                (або vlad/fridge.enc, vlad/fix.enc)
 
 Формат fridge.enc:
   {"v":1, "receipts":[{"id":"<id чека>", "at":"2026-12-02T21:30", "shop":"Кравчука, 23",
       "items":[{"sid":913405, "n":"Сир кисломолочний MiMiMilk 5%", "pack":"185 г", "qty":3,
                 "kcal":141, "p":21, "f":5, "c":3}]}]}
   Трекер додає з кожного нового чека те, чого ще нема в холодильнику.
+
+Формат fix.enc (денні підсумки з «Здоров'я» замість завищених записів шорткату):
+  {"v":1, "days": {"2026-12-02": {"steps":17500, "km":13.9, "kcal":1304}}}
+  Будь-яке поле можна пропустити — тоді лишається значення з Firestore.
 
 Формат food.enc:
   {"v":1, "days": {"2026-12-02": {"upd":"15:00", "items":[
