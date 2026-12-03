@@ -3377,7 +3377,12 @@
     var c = hwCache[d], h = hwFix(d, c && c !== "none" ? c.h : null);
     if(!h) return null;
     var a = hwNum(hwVal(h, "activeKcal"));
-    return a == null ? null : { active:a, total:a + BMR };
+    if(a == null) return null;
+    // Базовий обмін іде рівно цілу добу. Сьогодні рахуємо лише ту частину, що вже минула,
+    // інакше о 13:00 «спалено» вже містить ніч, якої ще не було, і дефіцит виходить завищеним.
+    var bmr = BMR, now = new Date();
+    if(d === todayStr()) bmr = BMR * (now.getHours() * 60 + now.getMinutes()) / 1440;
+    return { active:a, bmr:bmr, total:a + bmr, today: d === todayStr(), full:a + BMR };
   }
   // Зашифрований файл поруч зі сторінкою → JSON. Той самий ключ для
   // щоденника (food.enc) і чеків Сільпо (fridge.enc).
@@ -4072,7 +4077,9 @@
          +   '<div><b>' + ii(eat.kcal) + '</b><span>зʼїдено</span></div>'
          +   '<div class="' + (diff >= 0 ? "ok" : "warn") + '"><b>' + ii(Math.abs(diff)) + '</b>'
          +     '<span>' + (diff >= 0 ? "дефіцит" : "профіцит") + '</span></div>'
-         + '</div><div class="fd-bal-n">годинник ' + ii(bal.active) + ' + базовий обмін ' + ii(BMR) + ' ккал</div>';
+         + '</div><div class="fd-bal-n">годинник ' + ii(bal.active) + ' + базовий обмін '
+         + (bal.today ? ii(bal.bmr) + ' з ' + ii(BMR) + ' ккал (на ' + hhmm(Date.now()) + ') · до кінця дня щонайменше ' + ii(bal.full)
+                      : ii(BMR) + ' ккал') + '</div>';
     }
     var fdNow = foodDay(state.selectedDate);
     if(fdNow) h += foodLogHtml(fdNow);
