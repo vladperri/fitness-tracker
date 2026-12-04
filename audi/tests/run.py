@@ -467,6 +467,13 @@ with sync_playwright() as p:
     page.locator('#mode-ai').click(); page.locator('#ai-text').fill('щось'); page.locator('#ai-go').click(); page.wait_for_timeout(500)
     check('ai: worker origin error explained', 'не дозволяє запити з цього сайту' in page.locator('#ai-status').inner_text() and not page.locator('#ai-go').is_disabled())
     page.close()
+    for st, err, want in ((500, {'code': 'config_key'}, 'лише сам ключ'), (401, {'type': 'error', 'error': {'type': 'authentication_error', 'message': 'invalid x-api-key'}}, 'не прийняв ключ'),
+                          (502, {'code': 'upstream', 'type': 'error', 'error': {'type': 'api_error'}}, 'не достукався до Anthropic'), (403, {'code': 'forbidden'}, 'лише запрошеним')):
+        page, errs = open_app(ctx, 'in', '/create-fix'); page.wait_for_timeout(300)
+        ai_route(page, status=st, err=err)
+        page.locator('#mode-ai').click(); page.locator('#ai-text').fill('щось'); page.locator('#ai-go').click(); page.wait_for_timeout(500)
+        check('ai: %d %s explained' % (st, err.get('code') or err['error']['type']), want in page.locator('#ai-status').inner_text(), page.locator('#ai-status').inner_text())
+        page.close()
     page, errs = open_app(ctx, 'in', '/create-fix', query='id=r20261119'); page.wait_for_timeout(400)
     check('ai: no toggle when editing', page.locator('#fix-mode').is_hidden() and page.locator('#rec-form').is_visible())
     page.close()

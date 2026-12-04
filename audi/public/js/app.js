@@ -1290,6 +1290,9 @@
     if (code === 'origin') return aiErr('origin', 'Воркер AI ще не дозволяє запити з цього сайту.');
     if (code === 'too_large') return aiErr('too_large', 'Файли завеликі. Спробуйте менше фото за раз.');
     if (code === 'config') return aiErr('config', 'Воркер AI не налаштований: немає ключа Anthropic.');
+    if (code === 'config_key') return aiErr('config', 'Ключ Anthropic у воркері вставлено з зайвим (лапки, команда, кілька рядків). У ANTHROPIC_API_KEY має бути лише сам ключ.');
+    if (code === 'upstream') return aiErr('upstream', 'Воркер не достукався до Anthropic. Спробуйте ще раз за хвилину.');
+    if (j && j.error && j.error.type === 'authentication_error') return aiErr('config', 'Anthropic не прийняв ключ воркера. Перевірте ANTHROPIC_API_KEY: це має бути ключ із розділу API Keys.');
     var msg = j && j.error && j.error.message || '';
     if (/credit balance/i.test(msg)) return aiErr('billing', 'На рахунку Anthropic закінчилися кошти.');
     if (status === 429 || status === 529 || (j && j.error && /overloaded|rate_limit/.test(j.error.type || ''))) return aiErr('busy', 'Claude зараз перевантажений. Спробуйте за хвилину.');

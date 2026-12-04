@@ -112,6 +112,17 @@ r = await worker.fetch(req({ token: T, body: '{"model":"claude-haiku-5-5","max_t
 check("too large → 413", r.status === 413 && (await code(r)) === "too_large");
 r = await worker.fetch(req({ token: T }), {});
 check("no API key → 500 config", r.status === 500 && (await code(r)) === "config");
+calls = [];
+r = await worker.fetch(req({ token: T }), { ANTHROPIC_API_KEY: "  test-key\n" });
+const up2 = calls.find((c) => c.url === "https://api.anthropic.com/v1/messages");
+check("key with spaces or newline around is trimmed", r.status === 200 && up2 && up2.init.headers["x-api-key"] === "test-key");
+r = await worker.fetch(req({ token: T }), { ANTHROPIC_API_KEY: 'curl https://api.anthropic.com/v1/messages --header "x-api-key: test-key"' });
+check("pasted curl instead of key → 500 config_key", r.status === 500 && (await code(r)) === "config_key");
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => { if (String(url).startsWith("https://api.anthropic.com/")) throw new TypeError("network"); return realFetch(url, init); };
+r = await worker.fetch(req({ token: T }), ENV);
+check("Anthropic unreachable → 502 upstream", r.status === 502 && (await code(r)) === "upstream");
+globalThis.fetch = realFetch;
 
 console.log(`worker: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -141,7 +141,11 @@ async function handle(request, env) {
     }
     if (!ok) return json({ error: "Not invited", code: "forbidden" }, 403, cors);
   }
-  if (!env.ANTHROPIC_API_KEY) return json({ error: "No API key", code: "config" }, 500, cors);
+  // ключ часто вставляють із зайвим: пробілом чи переносом у кінці, лапками, цілою командою curl.
+  // Пробіли по краях прибираємо; якщо всередині є ще щось — кажемо прямо, бо fetch упаде на заголовку.
+  const apiKey = String(env.ANTHROPIC_API_KEY || "").trim();
+  if (!apiKey) return json({ error: "No API key", code: "config" }, 500, cors);
+  if (!/^[A-Za-z0-9_-]+$/.test(apiKey)) return json({ error: "API key has extra characters", code: "config_key" }, 500, cors);
 
   const declared = Number(request.headers.get("Content-Length") || 0);
   if (declared > MAX_BODY) return json({ error: "Too large", code: "too_large" }, 413, cors);
@@ -162,13 +166,13 @@ async function handle(request, env) {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-api-key": env.ANTHROPIC_API_KEY,
+        "x-api-key": apiKey,
         "anthropic-version": env.ANTHROPIC_VERSION || "2026-10-21",
       },
       body,
     });
   } catch {
-    return json({ type: "error", error: { type: "api_error", message: "Anthropic unreachable" } }, 502, cors);
+    return json({ type: "error", code: "upstream", error: { type: "api_error", message: "Anthropic unreachable" } }, 502, cors);
   }
   const headers = new Headers(cors);
   headers.set("Content-Type", upstream.headers.get("content-type") || "application/json");
