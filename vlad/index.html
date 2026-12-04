@@ -993,9 +993,10 @@
   @media (max-height:540px){ .fx-s{max-height:96vh} .fx-ta{height:52vh} }
   .mn-snack b{font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mn-snack i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-  .mn-snack span{flex:none;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
-  .mn-snack button{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--card2);
-    color:var(--muted);font-size:13px;cursor:pointer;padding:0;line-height:1;font-family:inherit}
+  /* кружок 24 px, а тап-ціль 44 px: прозорий відступ навколо заливки */
+  .mn-snack button{flex:none;width:44px;height:44px;margin:-10px -10px -10px -4px;padding:10px;border-radius:50%;
+    border:0;background:var(--card2);background-clip:content-box;
+    color:var(--muted);font-size:13px;cursor:pointer;line-height:1;font-family:inherit}
 
   /* ── холодильник ── */
   .fr-hd{display:flex;align-items:center;gap:11px;padding:24px 0 14px}
@@ -4542,7 +4543,8 @@
       // назва окремим рядком: з довідника вона довга, а час і вага мають лишатись видно
       h += '<div class="mn-snack"><div class="mn-snack-t"><b>' + esc(s.n) + '</b>'
          +   '<i>' + (s.at ? s.at + ' · ' : '') + s.g + ' ' + (s.u || 'г') + '</i></div>'
-         +   '<span>' + tt.kcal + ' ккал</span>'
+         // білок під калоріями — як у рядках щоденника вище: за ним Влад стежить не менше, ніж за ккал
+         +   '<div class="fd-row-v"><b>' + tt.kcal + ' ккал</b><span>Б ' + Math.round(tt.p || 0) + '</span></div>'
          +   '<button data-unsnack="' + i + '" aria-label="Прибрати">✕</button></div>';
     });
     h += fdInHtml();
