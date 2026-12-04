@@ -1,0 +1,86 @@
+# Журнал авто: тести й деплой на Firebase Hosting (сайт vlad-audi-a6) після пушу в main, що зачіпає audi/.
+# Пуші інших застосунків (трекери, медкартка) цей процес не запускають і не змінюють.
+# Потрібен секрет FIREBASE_SERVICE_ACCOUNT_FITNESS_TRACKER_7EF81 (створює `npx firebase-tools init hosting:github`).
+# Поки секрету немає, тести проходять, а деплой пропускається з попередженням.
+name: audi — тести й деплой
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'audi/**'
+      - '.github/workflows/audi-deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: audi-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: audi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Playwright і Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Шрифти для однакових метрик
+        run: npm install --no-save --prefix "$RUNNER_TEMP/fonts" @fontsource/inter @fontsource/inter-tight @fontsource/ibm-plex-mono
+      - name: Тести
+        env:
+          FONTSOURCE: ${{ runner.temp }}/fonts/node_modules/@fontsource
+        run: python tests/run.py
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Чи є доступ до Firebase
+        id: sa
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FITNESS_TRACKER_7EF81 }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::Немає секрету FIREBASE_SERVICE_ACCOUNT_FITNESS_TRACKER_7EF81 — деплой пропущено. Див. audi/README.md."
+          else
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.sa.outputs.ok == 'yes'
+      - name: Позначка версії
+        if: steps.sa.outputs.ok == 'yes'
+        run: |
+          printf '{"sha":"%s","short":"%s","time":"%s","run":%s}\n' \
+            "$GITHUB_SHA" "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$GITHUB_RUN_NUMBER" \
+            > audi/public/version.json
+          sed -i "s|<meta name=\"app-version\" content=\"dev\">|<meta name=\"app-version\" content=\"${GITHUB_SHA::7}\">|" audi/public/index.html
+          grep -q "app-version\" content=\"${GITHUB_SHA::7}\"" audi/public/index.html
+          # нова адреса скриптів і стилів з кожним деплоєм — браузер не візьме старі з кешу
+          V="${GITHUB_SHA::7}"
+          sed -i -E "s#(src|href)=\"/(css/app\.css|js/(info|app|catalog|fb)\.js)\"#\1=\"/\2?v=$V\"#g" audi/public/index.html
+          sed -i "s#from \"./config.js\"#from \"./config.js?v=$V\"#" audi/public/js/fb.js
+          test "$(grep -c "?v=$V" audi/public/index.html)" -eq 5
+          grep -q "config.js?v=$V" audi/public/js/fb.js
+          cat audi/public/version.json
+      - name: Деплой на vlad-audi-a6.web.app
+        if: steps.sa.outputs.ok == 'yes'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FITNESS_TRACKER_7EF81 }}
+          projectId: fitness-tracker-7ef81
+          channelId: live
+          entryPoint: ./audi

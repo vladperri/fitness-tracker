@@ -1,0 +1,37 @@
+// Блок журналу авто для загального файлу правил Firestore.
+// Основна копія правил — у документі проєкту «Інфраструктура»; там же UID адміністратора.
+// Вставити всередину `match /databases/{database}/documents { … }` замість старого блоку audi,
+// <UID адміністратора> замінити справжнім і опублікувати файл ЦІЛИМ (див. /CLAUDE.md).
+
+    // адміністратор: запрошує людей; лише йому дозволено читати список запрошень
+    function audiAdmin() {
+      return request.auth != null && request.auth.uid == '<UID адміністратора>';
+    }
+    // запрошений: є audiInvites/{пошта Google в нижньому регістрі}, пошта підтверджена
+    function audiInvited() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/audiInvites/$(request.auth.token.email.lower()));
+    }
+    // журнал відкритий за посиланням, поки в settings/main.share лежить код
+    function audiShared(uid) {
+      return get(/databases/$(database)/documents/audi/$(uid)/settings/main).data.get('share', null) != null;
+    }
+
+    match /audi/{uid}/{document=**} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || audiShared(uid);
+      allow write: if request.auth != null && request.auth.uid == uid && (audiAdmin() || audiInvited());
+    }
+    match /audiInvites/{email} {
+      allow get: if request.auth != null && (audiAdmin() || request.auth.token.email.lower() == email);
+      allow list, create, update, delete: if audiAdmin();
+    }
+    // посилання для перегляду: код → { uid }; legacy — журнал на старій адресі, пише лише адміністратор
+    match /audiShares/{token} {
+      allow get: if true;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+                    && (audiAdmin() || (audiInvited() && token != 'legacy'));
+      allow update: if audiAdmin() && token == 'legacy' && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid', 'createdAt']);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }

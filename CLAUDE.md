@@ -20,7 +20,7 @@
 | `/mk/` | медкартка: `index.html` — картка Влада, `alla/`, `oksana/`, `oleg/` — профілі | чат медкартки |
 | `/workers/` | код воркерів Cloudflare — копії того, що в панелі, без секретів | чат свого воркера |
 | `/sprite/` | спрайти анімацій вправ, спільні для трекерів | чати трекерів |
-| `/audi/` — **у гілці `audi-a6`** | журнал авто (vlad-audi-a6.web.app); дані Firestore `audi/{uid}`; у `main` лише `STATUS.md` | чат авто |
+| `/audi/` | журнал авто (vlad-audi-a6.web.app, Firebase Hosting); дані Firestore `audi/{uid}` | чат авто |
 | `diag*`, `giftest.html`, `t3/`, `test/`, `vid/` | діагностика й експерименти | — |
 
 ## Стек
@@ -38,8 +38,9 @@
   **цілим файлом**. Ніколи не публікувати правила лише свого застосунку:
   це знесе правила решти.
 - **Журнал авто — виняток зі стеку:** Firebase Hosting (окремий сайт), а не
-  Pages; деплой — GitHub Actions на push у гілку `audi-a6`: Playwright-тести →
-  `firebase deploy`. ES-модулі, Firebase modular SDK, маршрути — справжні шляхи.
+  Pages. Деплой — GitHub Actions `.github/workflows/audi-deploy.yml` на push у
+  `main`, лише коли змінено `audi/`: Playwright-тести → `firebase deploy`.
+  ES-модулі, Firebase modular SDK, маршрути — справжні шляхи.
 - **Cloudflare Workers** — проксі до Anthropic API, ключ живе лише як
   секрет воркера: `ai-trener` (трекери), `mk-ai` (медкартка). Код — у
   `workers/`; змінив воркер у панелі — онови файл.
