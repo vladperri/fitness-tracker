@@ -920,14 +920,18 @@
     padding:11px 13px;background:var(--card2);border-radius:13px;margin-bottom:9px}
 
   .mn-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
-  .fd-in{display:flex;gap:8px;align-items:flex-end;margin:4px 0 10px}
-  .fd-in textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;border:0;border-radius:16px;
-    background:var(--card2);color:var(--ink);font-family:inherit;font-size:16px;font-weight:500;line-height:1.35;padding:13px 14px;outline:none}
-  .fd-in textarea::placeholder{color:var(--muted)}
-  .fd-in button{flex:none;min-height:48px;padding:0 16px;border:0;border-radius:16px;background:#3B3B3B;
-    color:var(--ink);font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
-  .fd-in button:disabled{opacity:.5}
-  .fd-in-m{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.4;margin:-4px 2px 10px}
+  .fd-in{display:flex;align-items:center;gap:6px;margin:12px 0 8px;padding:6px;border-radius:26px;background:#2A2A2A}
+  .fd-in input[type=text]{flex:1;min-width:0;height:44px;border:0;background:transparent;color:var(--ink);
+    font-family:inherit;font-size:16px;font-weight:500;padding:0 4px;outline:none}
+  .fd-in input::placeholder{color:var(--muted)}
+  .fd-ib{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#3B3B3B;color:var(--ink);
+    display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden}
+  .fd-ib svg{width:20px;height:20px}
+  .fd-ib.go{background:var(--accent);color:#000}
+  .fd-ib:disabled{opacity:.45}
+  .fd-ib img{width:100%;height:100%;object-fit:cover}
+  .fd-in-m{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.4;margin:0 6px 10px}
+  .fd-in-m.bad{color:var(--warn)}
   .mn-btn{flex:1 1 calc(50% - 4px);min-width:0;background:var(--card2);border:0;color:var(--ink2);
     font-family:inherit;font-size:13.5px;font-weight:700;padding:14px 8px;border-radius:999px;
     cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
@@ -4034,7 +4038,22 @@
   // Запис їжі текстом: «лазанья 240 г, перець 120 г». Кожну позицію ШІ розпізнає
   // тим самим режимом воркера, що й продукт у холодильник (КБЖВ на 100 г),
   // а вагу множимо тут — модель гірше рахує, ніж JS.
-  var fdText = "", fdBusy = false, fdMsg = "";
+  // Запис їжі: текст «лазанья 240 г, перець 120 г» або фото етикетки + «45 г».
+  // Спершу шукаємо в холодильнику (етикетки з чеків Сільпо — точні), решту
+  // розпізнає воркер у режимі product (КБЖВ на 100 г). Вагу множить JS, не модель.
+  var fdText = "", fdBusy = false, fdMsg = "", fdBad = false, fdImg = null, fdThumb = "";
+  function fdNorm(t){ return String(t || "").toLowerCase().replace(/[ʼ'’]/g, "").replace(/[^a-zа-яіїєґ0-9]+/g, " ").trim(); }
+  function fdFromFridge(name){
+    var q = fdNorm(name).split(" ").filter(function(w){ return w.length >= 3; });
+    if(!q.length) return null;
+    var best = null;
+    FR.forEach(function(x){
+      var n = fdNorm(x.n);
+      var hit = q.filter(function(w){ return n.indexOf(w) >= 0 || n.indexOf(w.slice(0, -1)) >= 0; }).length;
+      if(hit === q.length && (!best || n.length < fdNorm(best.n).length)) best = x;
+    });
+    return best;
+  }
   function fdParse(t){
     var out = [], bad = [];
     String(t || "").split(/[,;\n]+|\s+(?:і|та|й)\s+/i).forEach(function(part){
@@ -4043,47 +4062,79 @@
       if(!m){ bad.push(part); return; }
       var name = (part.slice(0, m.index) + " " + part.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
       var g = parseFloat(m[1].replace(",", "."));
-      if(!name || !(g > 0)){ bad.push(part); return; }
+      if(!(g > 0)){ bad.push(part); return; }
       out.push({ n:name, g:Math.round(g) });
     });
     return { items:out, bad:bad };
   }
-  document.addEventListener("keydown", function(e){
-    if(e.target && e.target.id === "fdIn" && e.key === "Enter" && !e.shiftKey){ e.preventDefault(); fdLog(); }
-  });
-  document.addEventListener("input", function(e){
-    if(!e.target || e.target.id !== "fdIn") return;
-    fdText = e.target.value;
-    e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px";
-  });
+  function fdDone(msg, bad){ fdMsg = msg; fdBad = !!bad; fdBusy = false; renderMenu(); }
+  function fdPush(d, list){
+    if(!list.length) return;
+    var en = state.entries[d] = state.entries[d] || {};
+    if(!en.snacks) en.snacks = [];
+    list.forEach(function(x){ en.snacks.push(x); });
+    save();
+  }
   function fdLog(){
     if(fdBusy) return;
-    var ta = document.getElementById("fdIn"); if(ta) fdText = ta.value;
-    var r = fdParse(fdText);
-    if(!r.items.length){ fdMsg = "Напиши, що й скільки грамів: «лазанья 240 г, перець 120 г»."; renderMenu(); return; }
-    fdBusy = true; fdMsg = "Рахую…"; renderMenu();
-    var d = state.selectedDate, at = hhmm(Date.now());
+    var r = fdParse(fdText), d = state.selectedDate, at = hhmm(Date.now());
+    if(fdImg){
+      if(r.items.length !== 1){ fdDone("До фото напиши лише вагу: «45 г».", true); return; }
+      var it = r.items[0];
+      fdBusy = true; fdMsg = "Читаю етикетку…"; fdBad = false; renderMenu();
+      askWorker({ kind:"product", img:fdImg, hint:it.n }).then(function(j){
+        var p = j && j.product;
+        if(!p || p.kcal == null) throw new Error((j && j.error) || "не розпізнав");
+        var x = { n:p.n || it.n || "Продукт", kcal:+p.kcal||0, p:+p.p||0, f:+p.f||0, c:+p.c||0, g:it.g, at:at, src:"label" };
+        fdPush(d, [x]);
+        fdImg = null; fdThumb = ""; fdText = "";
+        fdDone("Записав за етикеткою · " + sumItems([x]).kcal + " ккал.");
+      }).catch(function(e){ fdDone("Не вдалося прочитати етикетку: " + e.message + ".", true); });
+      return;
+    }
+    if(!r.items.length){ fdDone("Напиши, що й скільки грамів: «лазанья 240 г, перець 120 г».", true); return; }
+    fdBusy = true; fdMsg = "Рахую…"; fdBad = false; renderMenu();
     Promise.all(r.items.map(function(it){
+      var x = fdFromFridge(it.n);
+      if(x) return Promise.resolve({ n:x.n, kcal:x.kcal, p:x.p, f:x.f, c:x.c, g:it.g, at:at, src:"fridge" });
       return askWorker({ kind:"product", hint:it.n }).then(function(j){
         var p = j && j.product;
-        return p && p.kcal != null ? { n:it.n, kcal:+p.kcal||0, p:+p.p||0, f:+p.f||0, c:+p.c||0, g:it.g, at:at, ai:true } : null;
+        return p && p.kcal != null ? { n:it.n, kcal:+p.kcal||0, p:+p.p||0, f:+p.f||0, c:+p.c||0, g:it.g, at:at, src:"ai" } : null;
       }).catch(function(){ return null; });
     })).then(function(res){
       var ok = res.filter(Boolean), miss = r.items.filter(function(_, i){ return !res[i]; }).map(function(x){ return x.n; });
-      if(ok.length){
-        var en = state.entries[d] = state.entries[d] || {};
-        if(!en.snacks) en.snacks = [];
-        ok.forEach(function(x){ en.snacks.push(x); });
-        save();
-      }
-      var k = Math.round(sumItems(ok).kcal);
-      fdMsg = (ok.length ? "Записав " + ok.length + " · " + k + " ккал." : "")
-            + (miss.length ? " Не розпізнав: " + miss.join(", ") + "." : "")
-            + (r.bad.length ? " Без ваги в грамах: " + r.bad.join(", ") + "." : "");
+      fdPush(d, ok);
+      var msg = (ok.length ? "Записав " + ok.length + " · " + sumItems(ok).kcal + " ккал." : "")
+              + (miss.length ? " Не розпізнав: " + miss.join(", ") + "." : "")
+              + (r.bad.length ? " Без грамів: " + r.bad.join(", ") + "." : "");
       if(ok.length && !miss.length && !r.bad.length) fdText = "";
-      fdBusy = false; renderMenu();
+      fdDone(msg.trim(), !!(miss.length || r.bad.length));
     });
   }
+  function fdInHtml(){
+    var cam = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+    var go  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+    var dis = fdBusy ? " disabled" : "";
+    return '<div class="fd-in">'
+      + '<button class="fd-ib" id="fdCam" aria-label="' + (fdImg ? "Прибрати фото" : "Фото етикетки") + '"' + dis + '>'
+      +   (fdThumb ? '<img src="' + fdThumb + '" alt="">' : cam) + '</button>'
+      + '<input type="text" id="fdIn" enterkeyhint="send" autocomplete="off" placeholder="'
+      +   (fdImg ? "Скільки грамів?" : "Що зʼїв і скільки грамів?") + '" value="' + esc(fdText) + '"' + dis + '>'
+      + '<button class="fd-ib go" id="fdGo" aria-label="Записати"' + dis + '>' + go + '</button>'
+      + '</div><input type="file" id="fdFile" accept="image/*" hidden>'
+      + (fdMsg ? '<div class="fd-in-m' + (fdBad ? " bad" : "") + '">' + esc(fdMsg) + '</div>' : "");
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.target && e.target.id === "fdIn" && e.key === "Enter"){ e.preventDefault(); fdLog(); }
+  });
+  document.addEventListener("input", function(e){ if(e.target && e.target.id === "fdIn") fdText = e.target.value; });
+  document.addEventListener("change", function(e){
+    if(!e.target || e.target.id !== "fdFile" || !e.target.files[0]) return;
+    shrink(e.target.files[0]).then(function(img){
+      fdImg = img; fdThumb = "data:" + img.media + ";base64," + img.data; fdMsg = ""; fdText = ""; renderMenu();
+      var i = document.getElementById("fdIn"); if(i) i.focus();
+    }).catch(function(err){ fdDone("Фото не читається: " + err.message + ".", true); });
+  });
 
   // Тренування відмічається вже ПІСЛЯ залу, а меню потрібне до нього —
   // тож відмітка лише задає замовчування, а перемкнути можна вручну.
@@ -4146,6 +4197,14 @@
     }
     var fdNow = foodDay(state.selectedDate);
     if(fdNow) h += foodLogHtml(fdNow);
+    // Записане в застосунку — одразу під «З'їдено», поле вводу — під ним.
+    (en.snacks || []).forEach(function(s, i){
+      var tt = sumItems([s]);
+      h += '<div class="mn-snack"><b>' + (s.at ? s.at + ' · ' : '') + esc(s.n) + ' · ' + s.g + ' г</b>'
+         +   '<span>' + tt.kcal + ' ккал</span>'
+         +   '<button data-unsnack="' + i + '" aria-label="Прибрати">✕</button></div>';
+    });
+    h += fdInHtml();
     if(mn && mn.note) h += '<div class="mn-note">' + esc(mn.note) + '</div>';
 
     var meals = (mn && mn.meals) ? mn.meals : [];
@@ -4196,17 +4255,7 @@
             : "Спершу наповни холодильник — із порожнього меню не вийде.") + '</div>';
     }
 
-    (en.snacks || []).forEach(function(s, i){
-      var tt = sumItems([s]);
-      h += '<div class="mn-snack"><b>' + esc(s.n) + ' · ' + s.g + ' г</b>'
-         +   '<span>' + tt.kcal + ' ккал</span>'
-         +   '<button data-unsnack="' + i + '" aria-label="Прибрати">✕</button></div>';
-    });
 
-    h += '<div class="fd-in"><textarea id="fdIn" rows="1" enterkeyhint="send" placeholder="Що зʼїв? Напр.: лазанья 240 г, перець 120 г"'
-       +   (fdBusy ? " disabled" : "") + '>' + esc(fdText) + '</textarea>'
-       +   '<button id="fdGo"' + (fdBusy ? " disabled" : "") + '>' + (fdBusy ? "…" : "Записати") + '</button></div>'
-       + (fdMsg ? '<div class="fd-in-m">' + esc(fdMsg) + '</div>' : "");
     h += '<div class="mn-acts">'
        +   '<button class="mn-btn" id="mnFridge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M6 10h12M9.5 6v2M9.5 13.5v2.5"/></svg>Холодильник</button>'
        +   '<button class="mn-btn" id="mnSnack">+ Перекус</button>'
@@ -4230,6 +4279,11 @@
     if(b.id === "mnGen"){ mnGenerate(); return; }
     if(b.id === "mnSnack"){ mnAddSnack(); return; }
     if(b.id === "fdGo"){ fdLog(); return; }
+    if(b.id === "fdCam"){
+      if(fdImg){ fdImg = null; fdThumb = ""; renderMenu(); }
+      else document.getElementById("fdFile").click();
+      return;
+    }
 
     if(b.dataset.eat){
       var en = entry();
