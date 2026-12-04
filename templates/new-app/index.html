@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!--
+  Каркас нового застосунку. Скопіюй у /<папка>/index.html і заміни всі ЗАМІНИ_*.
+  Правила — у /CLAUDE.md, покроково — скіл «new-app».
+-->
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>ЗАМІНИ_НАЗВА</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ЗАМІНИ_КОРОТКО">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Шрифт: лише безкоштовний і з кирилицею — перевір на fonts.google.com, вкладка Glyphs. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Токени теми. Значення знімай з пікселів референсу, не на око. */
+  :root{
+    --bg:#000; --surf:#191919; --surf2:#212121; --raised:#2A2A2A;
+    --ink:#fff; --ink2:#DEDEDE; --muted:#808080;
+    --accent:#91AA8C; --warn:#E8A58C;
+    --r-card:28px; --r-tile:16px;
+    --font:'Inter Tight', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(96px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    overflow-x:hidden;-webkit-text-size-adjust:100%}
+  button,input,textarea,select{font-family:inherit}
+  /* Поля вводу ≥ 16 px — інакше iPhone зумить сторінку. */
+  input,textarea,select{font-size:16px}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 12px}
+  .view{display:none}.view.on{display:block}
+  h1{margin:8px 12px 16px;font-size:34px;font-weight:500;letter-spacing:-0.025em}
+  .card{background:var(--surf);border-radius:var(--r-card);padding:22px;margin-bottom:12px}
+  .btn{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:#000;font-size:15px;font-weight:500;cursor:pointer}
+  .muted{color:var(--muted);font-size:13px;line-height:1.45}
+  /* Нижнє меню-пігулка, лише іконки. */
+  .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:6px;padding:6px;border-radius:999px;background:var(--surf2);z-index:10}
+  .nav a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+  .nav a.on{background:var(--ink);color:#000}
+  .nav svg{width:21px;height:21px}
+  /* Окремий лейаут для ландшафту. */
+  @media (max-height:540px) and (orientation:landscape){
+    body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    .wrap{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-right:88px}
+    .nav{left:auto;right:calc(12px + env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="view on" id="v-home">
+    <h1>ЗАМІНИ_НАЗВА</h1>
+    <div class="card">
+      <p class="muted" id="authLine">Увійди, щоб дані синхронізувалися між пристроями.</p>
+      <button class="btn" id="signIn">Увійти через Google</button>
+    </div>
+  </section>
+  <section class="view" id="v-settings">
+    <h1>Налаштування</h1>
+    <div class="card"><p class="muted">Тут налаштування.</p></div>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Розділи">
+  <a href="#home" class="on" aria-label="Головна"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></a>
+  <a href="#settings" aria-label="Налаштування"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+</nav>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  // Колекція застосунку. Правила для неї дописати в загальний файл у документі «Інфраструктура».
+  var COLL = "ЗАМІНИ_КОЛЕКЦІЯ";
+  // Web apiKey публічний за задумом: доступ стережуть правила Firestore, а не ключ.
+  var FB_CONFIG = {
+    apiKey:"AIzaSyBtG3NAe-Eu9m2OuKLYt63zJjCBzMq9VF4",
+    authDomain:"fitness-tracker-7ef81.firebaseapp.com",
+    projectId:"fitness-tracker-7ef81",
+    storageBucket:"fitness-tracker-7ef81.firebasestorage.app",
+    messagingSenderId:"975830615739",
+    appId:"1:975830615739:web:16a311c1bbfc2428bc8b9e"
+  };
+  // ШІ — лише через воркер: ключ Anthropic живе секретом у Cloudflare, не тут.
+  var AI_URL = "";   // ЗАМІНИ: https://<воркер>.wlad-semenyuk97.workers.dev
+
+  var LS_KEY = COLL + "_v1";
+  var state = load();
+  function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }catch(e){ return {}; } }
+  function save(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+    if(fbUser && fbDb) fbDb.collection(COLL).doc(fbUser.uid).set({ j:JSON.stringify(state), updated:Date.now() }).catch(function(){});
+  }
+
+  // Розділи — окремі екрани з адресою, не попапи.
+  function route(){
+    var id = (location.hash || "#home").slice(1);
+    if(!document.getElementById("v-" + id)) id = "home";
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("on", v.id === "v-" + id); });
+    document.querySelectorAll(".nav a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route); route();
+
+  var fbAuth = null, fbDb = null, fbUser = null;
+  try{
+    firebase.initializeApp(FB_CONFIG);
+    fbAuth = firebase.auth(); fbDb = firebase.firestore();
+  }catch(e){}
+  document.getElementById("signIn").onclick = function(){
+    if(fbAuth) fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  };
+  if(fbAuth) fbAuth.onAuthStateChanged(function(u){
+    fbUser = u;
+    document.getElementById("signIn").hidden = !!u;
+    document.getElementById("authLine").textContent = u ? "Синхронізація увімкнена." : "Увійди, щоб дані синхронізувалися між пристроями.";
+    if(u) fbDb.collection(COLL).doc(u.uid).get().then(function(s){
+      if(s.exists){ try{ state = JSON.parse(s.data().j) || state; localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+    }).catch(function(){});
+  });
+
+  // Виклик ШІ через воркер: токен Firebase замість ключа.
+  function askAI(payload){
+    if(!AI_URL || !fbUser) return Promise.reject(new Error(AI_URL ? "Увійди через Google" : "Воркер не налаштований"));
+    return fbUser.getIdToken().then(function(tok){
+      return fetch(AI_URL, { method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(Object.assign({ idToken:tok }, payload)) });
+    }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || r.status); return j; }); });
+  }
+  window.__app = { askAI:askAI, save:save };
+})();
+</script>
+</body>
+</html>

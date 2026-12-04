@@ -1,0 +1,12 @@
+    // ── N. ЗАМІНИ_НАЗВА ─────────────────────────────────────────────
+    // Один документ на людину; дані одним JSON-рядком — правила перевіряють
+    // розмір, не вміст. Вставити ПЕРЕД блоком «Усе інше — заборонено»
+    // у загальний файл правил (документ «Інфраструктура») і опублікувати ЦІЛИМ файлом.
+    match /ЗАМІНИ_КОЛЕКЦІЯ/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.data.keys().hasOnly(['j','updated'])
+                            && request.resource.data.j is string
+                            && request.resource.data.j.size() < 200000;
+      allow delete: if false;
+    }
