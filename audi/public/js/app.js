@@ -261,6 +261,7 @@
     if (v === 'remind') enterRemind();
     if (v === 'profile') loadVersion();
     if (v === 'add') enterAdd();
+    applyUpdate();  // пішли з форми — можна оновитись
     renderFab();
     var hash = location.hash.slice(1), target = hash ? document.getElementById(hash) : null;
     requestAnimationFrame(function () {
@@ -870,6 +871,41 @@
     S.justRefreshed = done;
     if (done) setText('app-status', 'Застосунок оновлено.');
   }
+
+  /* Автооновлення. Застосунок з домашнього екрана iPhone днями живе в пам'яті й після деплою
+     лишається на старій версії, а кнопку в профілі ніхто не натискає. Тому на старті й щоразу,
+     коли застосунок повертається на екран, звіряємо /version.json і оновлюємось самі.
+     Не посеред введення: на екранах форм, з відкритим вікном чи курсором у полі чекаємо,
+     доки людина звідти піде (route() і visibilitychange викликають applyUpdate ще раз).
+     Firestore тримає незбережені записи в IndexedDB, тож перезавантаження їх не губить. */
+  var EDIT_VIEWS = { fix: 1, remind: 1, setup: 1, add: 1 };
+  var AUTO_KEY = 'audi-auto-update';
+  var pendingVer = null, lastCheck = 0;
+  function busy() {
+    var a = document.activeElement;
+    var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('[hidden]');  // фокус у прихованому екрані не рахується
+    return !!(EDIT_VIEWS[S.view] || document.querySelector('dialog[open]') || typing);
+  }
+  function applyUpdate() {
+    if (!pendingVer || busy() || document.visibilityState === 'hidden' || navigator.onLine === false) return;
+    // На цю версію вже пробували оновитись у цій сесії, а телефон віддав стару з кешу —
+    // не крутимо перезавантаження по колу; у профілі підказка закрити застосунок.
+    try {
+      if (sessionStorage.getItem(AUTO_KEY) === pendingVer) return;
+      sessionStorage.setItem(AUTO_KEY, pendingVer);
+    } catch (e) { return; }  // без sessionStorage немає захисту від циклу — лишається кнопка
+    refreshApp();
+  }
+  function checkUpdate() {
+    if (RUNNING === 'dev' || !window.fetch || Date.now() - lastCheck < 30000) { applyUpdate(); return; }
+    lastCheck = Date.now();
+    fetch('/version.json', { cache: 'no-store' }).then(function (r) {
+      return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null;
+    }).then(function (v) {
+      if (v && v.short && v.short !== RUNNING) { pendingVer = v.short; applyUpdate(); }
+    }).catch(function () { /* офлайн — перевіримо наступного разу */ });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkUpdate(); });
 
   function renderAll() { applyInfo(); renderHero(); renderHome(); renderRecords(); renderPlanned(); renderCar(); renderCatalogGen(); renderProfile(); renderAdd(); renderFab(); }
 
@@ -1777,5 +1813,6 @@
   route();
   renderAll();
   afterRefresh();
+  checkUpdate();
   if (window.__audiAuth) onAuth(window.__audiAuth);
 })();

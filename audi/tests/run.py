@@ -700,6 +700,38 @@ with sync_playwright() as p:
     check('admin: preset car', t('#hero-line') == 'Моя A6 · 2.0 TFSI quattro · Phantom Black' and page.evaluate('document.title') == 'Моя Audi A6 C7' and page.locator('#car-photo').get_attribute('src') == '/img/car.jpg' and page.evaluate("document.body.classList.contains('preset')"))
     page.close()
 
+    # --- автооновлення: відкрита стара версія, на сервері нова ---
+    def stale_app(path, query=''):
+        page = ctx.new_page(); page.set_viewport_size({'width': 390, 'height': 844}); errs = setup(page)
+        docs = []
+        def doc(r):
+            if r.request.resource_type != 'document': return r.fallback()
+            docs.append(r.request.url)
+            res = r.fetch(); body = res.text().replace('<meta name="app-version" content="dev">', '<meta name="app-version" content="aaa1111">')
+            r.fulfill(response=res, body=body)
+        page.route('**/*', doc)
+        page.route('**/version.json', lambda r: r.fulfill(status=200, content_type='application/json', body='{"sha":"bbb2222ffff","short":"bbb2222","time":"2026-11-26T10:00:00Z","run":1}'))
+        page.clock.set_fixed_time(TODAY)
+        page.goto(url('in', path, query))
+        return page, errs, docs
+    page, errs, docs = stale_app('/')
+    try: page.wait_for_function('!location.search.includes("fresh") && sessionStorage.getItem("audi-auto-update") === "bbb2222"', timeout=10000)
+    except Exception: pass
+    page.wait_for_timeout(1500)
+    check('update: reloads itself once', len(docs) == 2 and 'fresh=' in docs[1], docs)
+    check('update: no reload loop', len(docs) == 2 and page.evaluate('location.search').find('fresh') < 0, docs)
+    check('update: no errors', not errs, errs[:3])
+    page.close()
+    page, errs, docs = stale_app('/create-fix')
+    page.wait_for_timeout(1500)
+    check('update: waits on a form', len(docs) == 1, docs)
+    page.evaluate("history.pushState(null, '', '/' + location.search); dispatchEvent(new PopStateEvent('popstate'))")
+    try: page.wait_for_function('sessionStorage.getItem("audi-auto-update") === "bbb2222" && !location.search.includes("fresh")', timeout=10000)
+    except Exception: pass
+    page.wait_for_timeout(500)
+    check('update: applies after leaving the form', len(docs) == 2, docs)
+    page.close()
+
     # --- верстка: переповнення, тач-цілі, сітка ---
     VIEWS = [('home', '/', ''), ('records', '/records', ''), ('planned', '/planned-to', ''), ('car', '/car', ''), ('catalog', '/catalog', ''),
              ('profile', '/profile', ''), ('fix', '/create-fix', 'id=r20261119'), ('remind', '/create-reminder', 'id=m1')]

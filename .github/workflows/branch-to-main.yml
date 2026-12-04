@@ -1,0 +1,73 @@
+# Страховка «Влад нічого не зливає руками». Чати пушать просто в main (див. CLAUDE.md, «Деплой»),
+# але якщо якийсь чат запушив гілку або відкрив PR — тут вона сама зливається в main і видаляється.
+# Гілки wip/* не чіпаємо: це навмисні чернетки.
+#
+# Пуш, зроблений GITHUB_TOKEN, не запускає інші процеси (правило GitHub), тому після злиття
+# деплой журналу авто, воркерів і збірку GitHub Pages запускаємо звідси явно.
+# Конфлікт з main — запуск червоний, гілка лишається: чат робить rebase на main і пушить у main.
+name: гілка → main
+
+on:
+  push:
+    branches-ignore: [main, 'wip/**', gh-pages]
+
+permissions:
+  contents: write
+  actions: write
+  pages: write
+
+concurrency:
+  group: branch-to-main
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    # видалення гілки — теж push; його пропускаємо
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BR: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Злити в main
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for try in 1 2 3; do
+            git fetch -q origin main "$BR"
+            git reset -q --hard origin/main
+            before=$(git rev-parse HEAD)
+            if ! git merge -q -m "$BR → main (автозлиття)" "origin/$BR"; then
+              git merge --abort || true
+              echo "::error::Гілка $BR конфліктує з main. Чат має зробити git pull --rebase origin main і git push origin HEAD:main."
+              exit 1
+            fi
+            # main встиг піти вперед — пробуємо ще раз
+            if git push -q origin HEAD:main; then break; fi
+            [ "$try" = 3 ] && { echo "::error::Не вдалося запушити main після 3 спроб."; exit 1; }
+            sleep 5
+          done
+          git diff --name-only "$before" HEAD > "$RUNNER_TEMP/changed.txt"
+          echo "Змінено:"; cat "$RUNNER_TEMP/changed.txt"
+          git push -q origin --delete "$BR"
+
+      - name: Запустити деплой того, що змінилось
+        run: |
+          C="$RUNNER_TEMP/changed.txt"
+          if grep -qE '^(audi/|workers/audi-ai\.js|\.github/workflows/audi-deploy\.yml)' "$C"; then
+            gh workflow run audi-deploy.yml --ref main && echo "audi-deploy запущено"
+          fi
+          W=$(grep -E '^workers/[^/]+\.js$' "$C" | sed -E 's#^workers/(.*)\.js$#\1#' | tr '\n' ' ' | sed 's/ *$//')
+          if [ -n "$W" ]; then
+            gh workflow run workers-deploy.yml --ref main -f workers="$W" && echo "workers-deploy запущено: $W"
+          fi
+          # GitHub Pages збирає main сам, але на пуш від GITHUB_TOKEN може не зреагувати — просимо явно
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent && echo "збірку Pages запрошено" \
+            || echo "::notice::Pages не відповів на запит збірки — перевір Actions → pages build and deployment."

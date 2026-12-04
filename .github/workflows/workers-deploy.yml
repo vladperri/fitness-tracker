@@ -1,0 +1,91 @@
+# Воркери Cloudflare: push у main, що змінює workers/*.js → wrangler deploy саме цих воркерів.
+# Ім'я воркера = ім'я файлу (workers/mk-ai.js → воркер mk-ai).
+# Секрети воркерів (ANTHROPIC_API_KEY, ALLOWED_EMAIL…) деплой не чіпає, змінні з панелі теж (--keep-vars);
+# дата сумісності й прапорці — ті, що вже стоять у панелі, щоб поведінка воркера не змінилась.
+#
+# Потрібні секрети репозиторію (один раз):
+#   CLOUDFLARE_API_TOKEN  — Cloudflare → My Profile → API Tokens → шаблон «Edit Cloudflare Workers»
+#   CLOUDFLARE_ACCOUNT_ID — Cloudflare → Workers & Pages → праворуч «Account ID»
+# Поки їх немає: синтаксис і збірка перевіряються, а деплой пропускається з попередженням.
+name: воркери — деплой
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/*.js'
+      - '.github/workflows/workers-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: 'Які воркери, через пробіл (напр. "mk-ai audi-ai"). Порожньо — змінені в останньому пуші.'
+        required: false
+        default: ''
+
+concurrency:
+  group: workers-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Які воркери
+        id: w
+        env:
+          INPUT: ${{ github.event.inputs.workers }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$INPUT" ]; then
+            list="$INPUT"
+          else
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE=HEAD~1; fi
+            list=$(git diff --name-only "$BEFORE" HEAD -- 'workers/*.js' | sed -E 's#^workers/(.*)\.js$#\1#')
+          fi
+          ok=""
+          for n in $list; do
+            if [ -f "workers/$n.js" ]; then ok="$ok $n"; else echo "::warning::Немає файлу workers/$n.js — пропускаю."; fi
+          done
+          ok="${ok# }"
+          echo "list=$ok" >> "$GITHUB_OUTPUT"
+          echo "Воркери: ${ok:-немає змін}"
+
+      - name: Синтаксис і збірка (без деплою)
+        if: steps.w.outputs.list != ''
+        env:
+          LIST: ${{ steps.w.outputs.list }}
+        run: |
+          for n in $LIST; do
+            cp "workers/$n.js" "$RUNNER_TEMP/$n.mjs" && node --check "$RUNNER_TEMP/$n.mjs"
+            npx -y wrangler@4 deploy "workers/$n.js" --name "$n" --compatibility-date 2026-12-01 --dry-run --outdir "$RUNNER_TEMP/out-$n"
+          done
+
+      - name: Деплой у Cloudflare
+        if: steps.w.outputs.list != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LIST: ${{ steps.w.outputs.list }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Немає секретів CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID — деплой ($LIST) пропущено. Див. шапку workers-deploy.yml."
+            exit 0
+          fi
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
+          for n in $LIST; do
+            # налаштування з панелі: новий воркер (404) отримає дату за замовчуванням
+            s=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$n/settings" 2>/dev/null || echo '{}')
+            date=$(echo "$s" | jq -r '.result.compatibility_date // empty')
+            args=(--name "$n" --compatibility-date "${date:-2026-12-01}" --keep-vars)
+            for f in $(echo "$s" | jq -r '.result.compatibility_flags // [] | .[]'); do args+=(--compatibility-flags "$f"); done
+            echo "→ $n: дата сумісності ${date:-2026-12-01 (новий воркер)}"
+            npx -y wrangler@4 deploy "workers/$n.js" "${args[@]}"
+          done
