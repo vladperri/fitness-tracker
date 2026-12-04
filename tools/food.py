@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Зашифровані дані для трекера Влада: vlad/food.enc (щоденник їжі),
-vlad/fridge.enc (покупки з чеків Сільпо для холодильника) і vlad/fix.enc
-(виправлені денні підсумки годинника).
+vlad/fridge.enc (покупки з чеків Сільпо для холодильника), vlad/fix.enc
+(виправлені денні підсумки годинника) і vlad/foods.enc (довідник продуктів).
 
 Репо публічне, тому щоденник лежить зашифрованим (AES-GCM). Ключ —
 SHA-256 від «vlad-food:» + Firebase UID власника. UID сюди не пишемо:
 він є лише в документі проєкту «Інфраструктура». Передавай його через
 змінну оточення FOOD_UID.
 
-  FOOD_UID=… python3 tools/food.py dec [fridge|fix]         → JSON у stdout
-  FOOD_UID=… python3 tools/food.py enc food.json [fridge|fix] → перезаписує vlad/food.enc
-                                                                (або vlad/fridge.enc, vlad/fix.enc)
+  FOOD_UID=… python3 tools/food.py dec [fridge|fix|foods]         → JSON у stdout
+  FOOD_UID=… python3 tools/food.py enc food.json [fridge|fix|foods] → перезаписує vlad/food.enc
+                                                                      (або vlad/<назва>.enc)
 
 Формат fridge.enc:
   {"v":1, "receipts":[{"id":"<id чека>", "at":"2026-12-02T21:30", "shop":"Кравчука, 23",
@@ -21,6 +21,13 @@ SHA-256 від «vlad-food:» + Firebase UID власника. UID сюди не
 Формат fix.enc (денні підсумки з «Здоров'я» замість завищених записів шорткату):
   {"v":1, "days": {"2026-12-02": {"steps":17500, "km":13.9, "kcal":1304}}}
   Будь-яке поле можна пропустити — тоді лишається значення з Firestore.
+
+Формат foods.enc (довідник: застосунок шукає в ньому сам, а Haiku отримує його в запиті):
+  {"v":1, "upd":"2026-12-04", "items":[{"id":"lovita", "n":"Печиво Roshen Lovita шоколадне",
+      "a":["ловіта","lovita"], "kcal":480, "p":4.6, "f":22.6, "c":62.1,
+      "pc":17, "pcn":"печиво", "u":"мл", "note":"етикетка"}]}
+  kcal/p/f/c — на 100 г (або 100 мл, якщо u = "мл"); pc — грамів в одній штуці.
+  a — як Влад називає продукт у записах. Поля pc, pcn, u, note необов'язкові.
 
 Формат food.enc:
   {"v":1, "days": {"2026-12-02": {"upd":"15:00", "items":[

@@ -42,7 +42,8 @@
   `main`, лише коли змінено `audi/`: Playwright-тести → `firebase deploy`.
   ES-модулі, Firebase modular SDK, маршрути — справжні шляхи.
 - **Cloudflare Workers** — проксі до Anthropic API, ключ живе лише як
-  секрет воркера: `ai-trener` (трекери), `mk-ai` (медкартка). Код — у
+  секрет воркера: `ai-trener` (трекери), `mk-ai` (медкартка), `food-ai`
+  (запис їжі в трекері Влада, копія проксі `mk-ai`). Код — у
   `workers/`; змінив воркер у панелі — онови файл.
 - **iOS Shortcuts → Firestore REST** (PATCH, поля `stringValue`, перевірка
   секретом у правилах): дані Apple Health у трекер Влада.

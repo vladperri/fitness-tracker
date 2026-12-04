@@ -971,8 +971,9 @@
 
   .mn-snack{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--card);
     border:1px solid var(--line);border-radius:14px;margin-bottom:7px;font-size:13.5px;font-weight:600}
-  .mn-snack b{flex:1;min-width:0;font-weight:600;color:var(--ink2);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mn-snack-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .mn-snack b{font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mn-snack i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
   .mn-snack span{flex:none;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
   .mn-snack button{flex:none;width:24px;height:24px;border-radius:50%;border:0;background:var(--card2);
     color:var(--muted);font-size:13px;cursor:pointer;padding:0;line-height:1;font-family:inherit}
@@ -1503,13 +1504,19 @@
   var fbAuth=null, fbDb=null, fbUser=null;
   try{ firebase.initializeApp(FB_CONFIG); fbAuth=firebase.auth(); fbDb=firebase.firestore(); }catch(e){}
   function cloudDoc(){ return (fbDb&&fbUser)?fbDb.collection("users").doc(fbUser.uid):null; }
-  function pushToCloud(){ var d=cloudDoc(); if(d) d.set({entries:state.entries,goal:state.goal||null},{merge:true}).catch(function(){}); }
+  // foods — продукти, вивчені під час запису їжі: потрібні на всіх пристроях.
+  function pushToCloud(){ var d=cloudDoc(); if(d) d.set(JSON.parse(JSON.stringify({entries:state.entries,goal:state.goal||null,foods:state.foods||[]})),{merge:true}).catch(function(){}); }
   function syncFromCloud(){
     var d=cloudDoc(); if(!d) return;
     d.get().then(function(s){
       var cl = s.exists?(s.data().entries||{}):{};
       state.entries = Object.assign({}, cl, state.entries);
       if(!state.goal && s.exists && s.data().goal) state.goal = s.data().goal;
+      // вивчені продукти: обʼєднуємо за назвою, локальне новіше
+      if(s.exists && Array.isArray(s.data().foods)){
+        var seen = {}; (state.foods || []).forEach(function(x){ seen[String(x.n).toLowerCase()] = 1; });
+        state.foods = (state.foods || []).concat(s.data().foods.filter(function(x){ return x && x.n && !seen[String(x.n).toLowerCase()]; }));
+      }
       saveRaw(JSON.stringify(state)); renderAll();
       if(!s.exists) pushToCloud();
     }).catch(function(){});
@@ -1525,7 +1532,7 @@
       document.getElementById("signInBtn").onclick=function(){ fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); };
     }
   }
-  if(fbAuth) fbAuth.onAuthStateChanged(function(u){ fbUser=u; updateAuthUI(); stCache=null; if(curView==="profile") renderProfile(); if(u){ syncFromCloud(); ovPull(); chatPull(); frPull(); mnPull(); hwRefresh(); foodLoad(); hfixLoad(); } else { renderWatch(); } });
+  if(fbAuth) fbAuth.onAuthStateChanged(function(u){ fbUser=u; updateAuthUI(); stCache=null; if(curView==="profile") renderProfile(); if(u){ syncFromCloud(); ovPull(); chatPull(); frPull(); mnPull(); hwRefresh(); foodLoad(); hfixLoad(); fdDictLoad(); } else { renderWatch(); } });
 
   function pad(n){ return n<10?"0"+n:""+n; }
   function fmt(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -4035,37 +4042,190 @@
   // ── секція меню ───────────────────────────────────────────────
   var SLOT_UK = { breakfast:"Сніданок", lunch:"Обід", dinner:"Вечеря" };
   var mnBusy = false;
-  // Запис їжі текстом: «лазанья 240 г, перець 120 г». Кожну позицію ШІ розпізнає
-  // тим самим режимом воркера, що й продукт у холодильник (КБЖВ на 100 г),
-  // а вагу множимо тут — модель гірше рахує, ніж JS.
-  // Запис їжі: текст «лазанья 240 г, перець 120 г» або фото етикетки + «45 г».
-  // Спершу шукаємо в холодильнику (етикетки з чеків Сільпо — точні), решту
-  // розпізнає воркер у режимі product (КБЖВ на 100 г). Вагу множить JS, не модель.
+  // ── Запис їжі ─────────────────────────────────────────────────
+  // Текст «2 печива ловіта, лазанья 240 г» або фото етикетки чи страви.
+  // 1. Довідник: foods.enc (готує чат з етикеток, чеків Сільпо й звичних порцій),
+  //    вивчене тут (state.foods) і холодильник. Знайдене рахуємо самі — миттєво
+  //    й без ШІ; штуки переводимо в грами за вагою штуки з довідника.
+  // 2. Решту — Haiku через воркер food-ai, і довідник іде в запиті: модель бере
+  //    цифри звідти, а не вгадує. Нове, що вона розібрала, запамʼятовуємо.
+  // 3. food-ai недоступний — старий шлях через ai-trener (лише з грамами).
+  // Вагу множить JS, не модель: так цифри збігаються з довідником до грама.
+  var FOOD_AI_URL = "https://food-ai.wlad-semenyuk97.workers.dev";
+  var FOOD_MODEL = "claude-haiku-5-5";
+  var FD = [], fdDictBusy = false;
   var fdText = "", fdBusy = false, fdMsg = "", fdBad = false, fdImg = null, fdThumb = "";
-  function fdNorm(t){ return String(t || "").toLowerCase().replace(/[ʼ'’]/g, "").replace(/[^a-zа-яіїєґ0-9]+/g, " ").trim(); }
-  function fdFromFridge(name){
-    var q = fdNorm(name).split(" ").filter(function(w){ return w.length >= 3; });
-    if(!q.length) return null;
-    var best = null;
-    FR.forEach(function(x){
-      var n = fdNorm(x.n);
-      var hit = q.filter(function(w){ return n.indexOf(w) >= 0 || n.indexOf(w.slice(0, -1)) >= 0; }).length;
-      if(hit === q.length && (!best || n.length < fdNorm(best.n).length)) best = x;
-    });
-    return best;
+  function fdDictLoad(){
+    if(fdDictBusy || !encOk()) return;
+    fdDictBusy = true;
+    decEnc("foods.enc").then(function(d){ FD = (d && d.items) || []; })
+      .catch(function(){}).then(function(){ fdDictBusy = false; });
   }
+  function fdNorm(t){ return String(t || "").toLowerCase().replace(/[ʼ'’]/g, "").replace(/[^a-zа-яіїєґ0-9]+/g, " ").trim(); }
+  var FD_NUM = { "один":1, "одна":1, "одне":1, "одну":1, "два":2, "дві":2, "три":3, "чотири":4, "пять":5, "шість":6,
+                 "пів":0.5, "половина":0.5, "половину":0.5, "половинка":0.5, "половинку":0.5, "півтора":1.5, "чверть":0.25 };
+  var FD_STOP = { "зїв":1, "зїла":1, "ще":1, "з":1, "із":1, "в":1, "у":1, "на":1, "шт":1, "штук":1, "штуки":1, "штука":1,
+                  "г":1, "гр":1, "грам":1, "грами":1, "грамів":1, "мл":1, "перекус":1, "сніданок":1, "обід":1, "вечеря":1 };
+  // Усе, що можна знайти без ШІ: вивчене тут, довідник із чату, холодильник.
+  function fdAll(){
+    var my = (state.foods || []).map(function(x){ return Object.assign({ _src:"my", _pr:0 }, x); });
+    var dict = FD.map(function(x){ return Object.assign({ _src:"dict", _pr:1 }, x); });
+    var fr = FR.map(function(x, i){
+      return { id:"fr-" + (x.sid || i), n:x.n, kcal:x.kcal, p:x.p, f:x.f, c:x.c, _src:"fridge", _pr:2 };
+    });
+    return my.concat(dict, fr);
+  }
+  function fdById(id){ return fdAll().filter(function(x){ return x.id === id; })[0] || null; }
+  // «печива» має знайти «печиво», «хліба» — «хліб», а «сирники» не мають знайти «сир».
+  function fdStem(w){ return w.length > 4 ? w.slice(0, w.length - 2) : w.slice(0, Math.max(3, w.length - 1)); }
+  function fdScore(q, x){
+    var words = fdNorm(x.n + " " + (x.a || []).join(" ")).split(" "), sum = 0;
+    for(var i = 0; i < q.length; i++){
+      var w = q[i], st = fdStem(w), best = 0;
+      words.forEach(function(v){
+        if(v === w) best = 3;
+        else if(best < 2 && (v.indexOf(w) === 0 || (v.length >= 4 && w.length - v.length <= 2 && w.indexOf(v) === 0))) best = 2;
+        else if(best < 1 && st.length >= 3 && v.indexOf(st) === 0) best = 1;
+      });
+      if(!best) return 0;
+      sum += best;
+    }
+    return sum;
+  }
+  function fdFind(name){
+    var q = fdNorm(name).split(" ").filter(function(w){ return w.length >= 2 && !FD_STOP[w]; });
+    if(!q.length) return null;
+    var hits = [];
+    fdAll().forEach(function(x){ var s = fdScore(q, x); if(s) hits.push({ x:x, s:s }); });
+    if(!hits.length) return null;
+    hits.sort(function(a, b){ return b.s - a.s || a.x._pr - b.x._pr || a.x.n.length - b.x.n.length; });
+    // «сир 100 г» підходить і до MiMiMilk, і до Дорблю — тут хай вирішує Haiku.
+    var top = hits.filter(function(h){ return h.s === hits[0].s; }).map(function(h){ return +h.x.kcal || 0; });
+    var lo = Math.min.apply(null, top), hi = Math.max.apply(null, top);
+    if(hi > lo * 1.2 + 5) return null;
+    return hits[0].x;
+  }
+  // «2 печива ловіта», «лазанья 240 г», «пів піци», «вино 200 мл» → [{n, g|null, q, u, raw}]
   function fdParse(t){
-    var out = [], bad = [];
+    var out = [];
     String(t || "").split(/[,;\n]+|\s+(?:і|та|й)\s+/i).forEach(function(part){
       part = part.trim(); if(!part) return;
-      var m = part.match(/(\d+(?:[.,]\d+)?)\s*(г|гр|g|мл|ml)\.?(?=\s|$)/i);
-      if(!m){ bad.push(part); return; }
-      var name = (part.slice(0, m.index) + " " + part.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
-      var g = parseFloat(m[1].replace(",", "."));
-      if(!(g > 0)){ bad.push(part); return; }
-      out.push({ n:name, g:Math.round(g) });
+      var g = null, q = null, u = "", rest = part;
+      var m = part.match(/(\d+(?:[.,]\d+)?)\s*(кг|г|гр|грам[а-яі]*|g|мл|ml|л|шт[а-яі]*|штук[а-яі]*)?\.?(?=\s|$)/i);
+      if(m){
+        var v = parseFloat(m[1].replace(",", ".")), un = (m[2] || "").toLowerCase();
+        if(un === "кг") g = v * 1000;
+        else if(un === "л"){ g = v * 1000; u = "мл"; }
+        else if(/^(г|гр|грам|g)/.test(un)) g = v;
+        else if(un === "мл" || un === "ml"){ g = v; u = "мл"; }
+        else q = v;
+        rest = part.slice(0, m.index) + " " + part.slice(m.index + m[0].length);
+      }
+      var name = [];
+      fdNorm(rest).split(" ").forEach(function(w){
+        if(!w) return;
+        if(q == null && g == null && FD_NUM[w] != null) q = FD_NUM[w];
+        else if(!FD_STOP[w]) name.push(w);
+      });
+      if(!name.length) return;
+      if(g == null && q == null) q = 1;                 // «мандарин» — одна штука
+      out.push({ raw:part, n:name.join(" "), g:(g > 0 ? Math.round(g) : null), q:q, u:u });
     });
-    return { items:out, bad:bad };
+    return out;
+  }
+  function fdLocal(it, at){
+    var x = fdFind(it.n); if(!x) return null;
+    var g = it.g != null ? it.g : (x.pc ? Math.round(it.q * x.pc) : null);
+    if(!(g > 0)) return null;
+    var o = { n:x.n, kcal:+x.kcal || 0, p:+x.p || 0, f:+x.f || 0, c:+x.c || 0, g:g, at:at, src:x._src };
+    if(x.u === "мл" || it.u === "мл") o.u = "мл";
+    return o;
+  }
+
+  // ── Haiku через food-ai ───────────────────────────────────────
+  // Обмеження structured outputs: усі обʼєкти з additionalProperties:false, усі поля required.
+  var FD_SCHEMA = { type:"object", additionalProperties:false, required:["items", "note"], properties:{
+    items:{ type:"array", items:{ type:"object", additionalProperties:false,
+      required:["said", "name", "id", "src", "grams", "kcal", "p", "f", "c", "pc", "unit"],
+      properties:{
+        said:{ type:"string" }, name:{ type:"string" }, id:{ type:"string" },
+        src:{ type:"string", enum:["dict", "label", "estimate"] },
+        grams:{ type:"number" }, kcal:{ type:"number" }, p:{ type:"number" }, f:{ type:"number" }, c:{ type:"number" },
+        pc:{ type:"number" }, unit:{ type:"string", enum:["г", "мл"] } } } },
+    note:{ type:"string" } } };
+  var FD_RULES = [
+    "Ти рахуєш КБЖВ їжі, яку Влад записує у свій трекер. На вході — короткий запис українською, іноді з фото етикетки чи страви.",
+    "Розбий запис на позиції. Для кожної:",
+    "- said — як Влад назвав продукт, без кількості («печива ловіта»).",
+    "- name — коротка назва українською: як у довіднику, а для нового — як на етикетці чи як звично.",
+    "- src та id: продукт є в довіднику (зважай на відмінки й скорочення: «ловіта» — Lovita, «мімі» — MiMiMilk) → src \"dict\" і id з довідника; на фото етикетка з КБЖВ → src \"label\", id \"\"; інакше → src \"estimate\", id \"\", типові значення для такої страви в Україні.",
+    "- grams — скільки зʼїдено, у грамах (напої — у мл): з тексту; штуки × вага штуки з довідника; «пів піци» — половина ваги цілої; не сказано — звична порція.",
+    "- kcal, p, f, c — на 100 г (100 мл), а не на порцію. Для src \"dict\" — точно як у довіднику.",
+    "- pc — вага однієї штуки в грамах, якщо продукт штучний, інакше 0. unit — \"мл\" для напоїв, інакше \"г\".",
+    "note — одне коротке речення українською, якщо щось припущено (порція, склад), інакше \"\".",
+    "Що не є їжею чи напоєм — пропусти. Нічого не додавай від себе."
+  ].join("\n");
+  function fdDictText(list, title){
+    if(!list.length) return "";
+    return title + "\nФормат: id | назва | як ще називає | ккал, Б, Ж, В на 100 г (мл) | 1 шт | примітка\n"
+      + list.map(function(x){
+          return [x.id, x.n, (x.a || []).join(", "),
+                  [x.kcal, x.p, x.f, x.c].join(", ") + (x.u === "мл" ? " на 100 мл" : ""),
+                  x.pc ? "1 " + (x.pcn || "шт") + " = " + x.pc + " г" : "",
+                  x.note || (x._src === "my" ? (x.src === "label" ? "з етикетки" : "оцінка") : "")].join(" | ");
+        }).join("\n");
+  }
+  function fdAsk(text, img){
+    if(!FOOD_AI_URL) return Promise.reject(new Error("food-ai не налаштований"));
+    if(!fbUser) return Promise.reject(new Error("Увійди через Google"));
+    var all = fdAll();
+    var sys = [{ type:"text", text:FD_RULES }];
+    // Довідник із чату змінюється рідко — кешуємо, а вивчене й холодильник ідуть окремо після нього.
+    var main = fdDictText(all.filter(function(x){ return x._src === "dict"; }), "Довідник продуктів Влада.");
+    if(main) sys.push({ type:"text", text:main, cache_control:{ type:"ephemeral" } });
+    var extra = fdDictText(all.filter(function(x){ return x._src !== "dict"; }), "Ще продукти: вивчені в застосунку й ті, що зараз у холодильнику.");
+    if(extra) sys.push({ type:"text", text:extra });
+    var content = [];
+    if(img) content.push({ type:"image", source:{ type:"base64", media_type:img.media, data:img.data } });
+    content.push({ type:"text", text:"Запис: " + (text || "(лише фото, кількість не вказана)") });
+    var body = { model:FOOD_MODEL, max_tokens:2000, system:sys, messages:[{ role:"user", content:content }],
+                 output_config:{ format:{ type:"json_schema", schema:FD_SCHEMA } } };
+    return fbUser.getIdToken().then(function(tok){
+      return fetch(FOOD_AI_URL, { method:"POST", body:JSON.stringify(body),
+        headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + tok } });
+    }).then(function(r){
+      return r.json().then(function(j){
+        if(!r.ok) throw new Error((j && j.error && (j.error.message || j.error)) || ("food-ai відповів " + r.status));
+        var t = (j.content || []).filter(function(x){ return x.type === "text"; }).map(function(x){ return x.text; }).join("");
+        return JSON.parse(t);
+      });
+    });
+  }
+  function fdFromAi(it, at){
+    var d = it.src === "dict" && it.id ? fdById(it.id) : null;
+    var s = d || it;
+    var x = { n:(d ? d.n : it.name) || it.said || "Продукт", kcal:+s.kcal || 0, p:+s.p || 0, f:+s.f || 0, c:+s.c || 0,
+              g:Math.round(+it.grams || 0), at:at, src:d ? d._src : (it.src === "label" ? "label" : "ai") };
+    if(it.unit === "мл" || (d && d.u === "мл")) x.u = "мл";
+    return x.g > 0 ? x : null;
+  }
+  // Нове з етикетки чи оцінки запамʼятовуємо — наступного разу знайдеться без ШІ.
+  function fdLearn(x, it){
+    if(x.src !== "label" && x.src !== "ai") return;
+    var k = fdNorm(x.n); if(!k) return;
+    var said = fdNorm(it.said).split(" ").filter(function(w){ return w.length >= 3 && !FD_STOP[w] && !/^\d/.test(w); });
+    var o = { id:"my-" + k.replace(/ /g, "-").slice(0, 40), n:x.n, a:said, kcal:x.kcal, p:x.p, f:x.f, c:x.c, src:x.src, at:todayStr() };
+    if(+it.pc > 0) o.pc = Math.round(it.pc * 10) / 10;
+    if(x.u) o.u = x.u;
+    state.foods = (state.foods || []).filter(function(y){ return fdNorm(y.n) !== k; });
+    state.foods.unshift(o);
+    if(state.foods.length > 300) state.foods.length = 300;
+  }
+  function fdSaid(list){
+    var t = sumItems(list);
+    var one = function(x){ return x.n + " " + x.g + " " + (x.u || "г"); };
+    return list.length === 1 ? "Записав: " + one(list[0]) + " · " + t.kcal + " ккал."
+         : "Записав " + list.length + " · " + t.kcal + " ккал: " + list.map(one).join(", ") + ".";
   }
   function fdDone(msg, bad){ fdMsg = msg; fdBad = !!bad; fdBusy = false; renderMenu(); }
   function fdPush(d, list){
@@ -4077,38 +4237,48 @@
   }
   function fdLog(){
     if(fdBusy) return;
-    var r = fdParse(fdText), d = state.selectedDate, at = hhmm(Date.now());
-    if(fdImg){
-      if(r.items.length !== 1){ fdDone("До фото напиши лише вагу: «45 г».", true); return; }
-      var it = r.items[0];
-      fdBusy = true; fdMsg = "Читаю етикетку…"; fdBad = false; renderMenu();
-      askWorker({ kind:"product", img:fdImg, hint:it.n }).then(function(j){
+    var list = fdParse(fdText), d = state.selectedDate, at = hhmm(Date.now()), img = fdImg;
+    if(!list.length && !img){ fdDone("Напиши, що й скільки: «2 печива ловіта, лазанья 240 г».", true); return; }
+    var local = [], rest = [];
+    list.forEach(function(it){ var x = img ? null : fdLocal(it, at); if(x) local.push(x); else rest.push(it); });
+    if(!rest.length && !img){ fdPush(d, local); fdText = ""; fdDone(fdSaid(local)); return; }
+    fdBusy = true; fdMsg = img ? "Читаю фото…" : "Рахую…"; fdBad = false; renderMenu();
+    fdAsk(img ? fdText.trim() : rest.map(function(r){ return r.raw; }).join(", "), img).then(function(res){
+      var got = (res.items || []).map(function(it){ var x = fdFromAi(it, at); if(x) fdLearn(x, it); return x; }).filter(Boolean);
+      if(!got.length) throw new Error(res.note || "не розпізнав");
+      var all = local.concat(got);
+      fdPush(d, all);
+      fdImg = null; fdThumb = ""; fdText = "";
+      fdDone(fdSaid(all) + (res.note ? " " + res.note : ""));
+    }).catch(function(e){ fdOld(rest, local, img, d, at, e); });
+  }
+  // Запасний шлях, поки food-ai не підключений: ai-trener у режимі product, лише з грамами.
+  function fdOld(rest, local, img, d, at, why){
+    var withG = rest.filter(function(it){ return it.g != null; });
+    if(img){
+      if(withG.length !== 1){ fdPush(d, local); fdDone("Не вдалося прочитати фото (" + why.message + "). Напиши до фото вагу: «45 г».", true); return; }
+      var it = withG[0];
+      askWorker({ kind:"product", img:img, hint:it.n }).then(function(j){
         var p = j && j.product;
         if(!p || p.kcal == null) throw new Error((j && j.error) || "не розпізнав");
-        var x = { n:p.n || it.n || "Продукт", kcal:+p.kcal||0, p:+p.p||0, f:+p.f||0, c:+p.c||0, g:it.g, at:at, src:"label" };
-        fdPush(d, [x]);
+        var x = { n:p.n || it.n || "Продукт", kcal:+p.kcal || 0, p:+p.p || 0, f:+p.f || 0, c:+p.c || 0, g:it.g, at:at, src:"label" };
+        fdPush(d, local.concat([x]));
         fdImg = null; fdThumb = ""; fdText = "";
-        fdDone("Записав за етикеткою · " + sumItems([x]).kcal + " ккал.");
+        fdDone(fdSaid(local.concat([x])));
       }).catch(function(e){ fdDone("Не вдалося прочитати етикетку: " + e.message + ".", true); });
       return;
     }
-    if(!r.items.length){ fdDone("Напиши, що й скільки грамів: «лазанья 240 г, перець 120 г».", true); return; }
-    fdBusy = true; fdMsg = "Рахую…"; fdBad = false; renderMenu();
-    Promise.all(r.items.map(function(it){
-      var x = fdFromFridge(it.n);
-      if(x) return Promise.resolve({ n:x.n, kcal:x.kcal, p:x.p, f:x.f, c:x.c, g:it.g, at:at, src:"fridge" });
+    Promise.all(withG.map(function(it){
       return askWorker({ kind:"product", hint:it.n }).then(function(j){
         var p = j && j.product;
-        return p && p.kcal != null ? { n:it.n, kcal:+p.kcal||0, p:+p.p||0, f:+p.f||0, c:+p.c||0, g:it.g, at:at, src:"ai" } : null;
+        return p && p.kcal != null ? { n:it.n, kcal:+p.kcal || 0, p:+p.p || 0, f:+p.f || 0, c:+p.c || 0, g:it.g, at:at, src:"ai" } : null;
       }).catch(function(){ return null; });
     })).then(function(res){
-      var ok = res.filter(Boolean), miss = r.items.filter(function(_, i){ return !res[i]; }).map(function(x){ return x.n; });
+      var ok = local.concat(res.filter(Boolean));
+      var miss = rest.filter(function(it){ return it.g == null || !res[withG.indexOf(it)]; }).map(function(it){ return it.raw; });
       fdPush(d, ok);
-      var msg = (ok.length ? "Записав " + ok.length + " · " + sumItems(ok).kcal + " ккал." : "")
-              + (miss.length ? " Не розпізнав: " + miss.join(", ") + "." : "")
-              + (r.bad.length ? " Без грамів: " + r.bad.join(", ") + "." : "");
-      if(ok.length && !miss.length && !r.bad.length) fdText = "";
-      fdDone(msg.trim(), !!(miss.length || r.bad.length));
+      if(!miss.length) fdText = "";
+      fdDone(((ok.length ? fdSaid(ok) : "") + (miss.length ? " Не розпізнав: " + miss.join(", ") + "." : "")).trim(), !!miss.length);
     });
   }
   function fdInHtml(){
@@ -4119,7 +4289,7 @@
       + '<button class="fd-ib" id="fdCam" aria-label="' + (fdImg ? "Прибрати фото" : "Фото етикетки") + '"' + dis + '>'
       +   (fdThumb ? '<img src="' + fdThumb + '" alt="">' : cam) + '</button>'
       + '<input type="text" id="fdIn" enterkeyhint="send" autocomplete="off" placeholder="'
-      +   (fdImg ? "Скільки грамів?" : "Що зʼїв і скільки грамів?") + '" value="' + esc(fdText) + '"' + dis + '>'
+      +   (fdImg ? "Що це й скільки?" : "Що зʼїв і скільки?") + '" value="' + esc(fdText) + '"' + dis + '>'
       + '<button class="fd-ib go" id="fdGo" aria-label="Записати"' + dis + '>' + go + '</button>'
       + '</div><input type="file" id="fdFile" accept="image/*" hidden>'
       + (fdMsg ? '<div class="fd-in-m' + (fdBad ? " bad" : "") + '">' + esc(fdMsg) + '</div>' : "");
@@ -4200,7 +4370,9 @@
     // Записане в застосунку — одразу під «З'їдено», поле вводу — під ним.
     (en.snacks || []).forEach(function(s, i){
       var tt = sumItems([s]);
-      h += '<div class="mn-snack"><b>' + (s.at ? s.at + ' · ' : '') + esc(s.n) + ' · ' + s.g + ' г</b>'
+      // назва окремим рядком: з довідника вона довга, а час і вага мають лишатись видно
+      h += '<div class="mn-snack"><div class="mn-snack-t"><b>' + esc(s.n) + '</b>'
+         +   '<i>' + (s.at ? s.at + ' · ' : '') + s.g + ' ' + (s.u || 'г') + '</i></div>'
          +   '<span>' + tt.kcal + ' ккал</span>'
          +   '<button data-unsnack="' + i + '" aria-label="Прибрати">✕</button></div>';
     });
