@@ -969,9 +969,11 @@
   .fd-row-v b{display:block;font-size:13.5px;font-weight:800;color:var(--ink)}
   .fd-row-v span{font-size:11px;font-weight:700;color:var(--muted)}
 
-  .mn-snack{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--card);
-    border:1px solid var(--line);border-radius:14px;margin-bottom:7px;font-size:13.5px;font-weight:600}
-  .mn-snack-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  /* ✕ у рядку, записаному тут: кружок 24 px, тап-ціль 44 px — прозорий відступ навколо заливки */
+  .fd-x{flex:none;width:44px;height:44px;margin:-10px -10px -10px -6px;padding:10px;border-radius:50%;
+    border:0;background:#3B3B3B;background-clip:content-box;
+    color:var(--muted);font-size:13px;cursor:pointer;line-height:1;font-family:inherit}
+  .fd-x0{flex:none;width:28px}
   /* лист виправлень від Claude і лог для копіювання — коротка дія, тому попап */
   .fx{position:fixed;inset:0;z-index:2000;display:none}
   .fx.open{display:block}
@@ -991,12 +993,6 @@
   .fx-ok{background:var(--accent);color:#000}
   .fx-no{background:#3B3B3B;color:var(--ink2)}
   @media (max-height:540px){ .fx-s{max-height:96vh} .fx-ta{height:52vh} }
-  .mn-snack b{font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mn-snack i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
-  /* кружок 24 px, а тап-ціль 44 px: прозорий відступ навколо заливки */
-  .mn-snack button{flex:none;width:44px;height:44px;margin:-10px -10px -10px -4px;padding:10px;border-radius:50%;
-    border:0;background:var(--card2);background-clip:content-box;
-    color:var(--muted);font-size:13px;cursor:pointer;line-height:1;font-family:inherit}
 
   /* ── холодильник ── */
   .fr-hd{display:flex;align-items:center;gap:11px;padding:24px 0 14px}
@@ -1080,7 +1076,7 @@
   .tmr-btn{font-size:15.5px}
   .mn-btn{font-size:15px}
   .fr-ask-b button,.fr-one-b button{font-size:15.5px}
-  .mn-snack button,.fr-del{font-size:15px}
+  .fd-x,.fr-del{font-size:15px}
   .auth-btn{font-size:14px}
   .ai-chip{font-size:14px}
   .mn-day{font-size:13px}
@@ -3474,15 +3470,34 @@
     decEnc("food.enc").then(function(j){ FOOD = j; renderMenu(); })
       .catch(function(){}).then(function(){ foodBusy = false; });
   }
-  function foodLogHtml(fd){
-    var items = fd.items || [];
-    if(!items.length) return "";
+  // Усе зʼїдене за день — одна картка й один вигляд рядка, звідки б запис не прийшов:
+  // зі щоденника чату (food.enc) чи записане тут (Haiku, довідник). Рядки — за часом.
+  // Різниця лише в ✕: записане тут можна прибрати, щоденник веде чат.
+  function foodLogHtml(fd, snacks){
+    var rows = [];
+    ((fd && fd.items) || []).forEach(function(x){
+      rows.push({ at:x.at || "", sub:x.t || "", n:x.n || "", kcal:x.kcal || 0, p:x.p || 0, del:-1 });
+    });
+    (snacks || []).forEach(function(s, i){
+      var tt = sumItems([s]);
+      rows.push({ at:s.at || "", sub:s.g + " " + (s.u || "г"), n:s.n || "", kcal:tt.kcal, p:tt.p, del:i });
+    });
+    if(!rows.length) return "";
+    // без часу — наприкінці; при однаковому часі лишається порядок запису
+    rows.forEach(function(r, i){ r.k = i; });
+    rows.sort(function(a, b){ return (a.at || "99") < (b.at || "99") ? -1 : (a.at || "99") > (b.at || "99") ? 1 : a.k - b.k; });
     var r1 = function(v){ return String(Math.round(v)); };
-    return '<div class="fd-log"><div class="fd-log-h">Зʼїдено<span>з чату' + (fd.upd ? ' · ' + esc(fd.upd) : '') + '</span></div>'
-      + items.map(function(x){
-          return '<div class="fd-row"><div class="fd-row-t"><i>' + esc((x.at ? x.at + " · " : "") + (x.t || "")) + '</i>'
-            + '<b>' + esc(x.n || "") + '</b></div>'
-            + '<div class="fd-row-v"><b>' + r1(x.kcal || 0) + ' ккал</b><span>Б ' + r1(x.p || 0) + '</span></div></div>';
+    // Порожнє місце під ✕ у рядках щоденника — щоб стовпчик ккал/Б стояв рівно.
+    var anyX = rows.some(function(r){ return r.del >= 0; });
+    return '<div class="fd-log"><div class="fd-log-h">Зʼїдено' + (fd && fd.upd ? '<span>чат · ' + esc(fd.upd) + '</span>' : '') + '</div>'
+      + rows.map(function(x){
+          var top = [x.at, x.sub].filter(Boolean).join(" · ");
+          return '<div class="fd-row"><div class="fd-row-t">' + (top ? '<i>' + esc(top) + '</i>' : '')
+            + '<b>' + esc(x.n) + '</b></div>'
+            + '<div class="fd-row-v"><b>' + r1(x.kcal) + ' ккал</b><span>Б ' + r1(x.p) + '</span></div>'
+            + (x.del >= 0 ? '<button class="fd-x" data-unsnack="' + x.del + '" aria-label="Прибрати">✕</button>'
+                          : anyX ? '<span class="fd-x0"></span>' : '')
+            + '</div>';
         }).join("") + '</div>';
   }
 
@@ -4186,6 +4201,7 @@
     "- src та id: продукт є в довіднику (зважай на відмінки й скорочення: «ловіта» — Lovita, «мімі» — MiMiMilk) → src \"dict\" і id з довідника; на фото етикетка з КБЖВ → src \"label\", id \"\"; інакше → src \"estimate\", id \"\", типові значення для такої страви в Україні.",
     "- grams — скільки зʼїдено, у грамах (напої — у мл): з тексту; штуки × вага штуки з довідника; «пів піци» — половина ваги цілої; не сказано — звична порція.",
     "- kcal, p, f, c — на 100 г (100 мл), а не на порцію. Для src \"dict\" — точно як у довіднику.",
+    "- p (білок) Влад рахує так само уважно, як калорії: не став 0, якщо в продукті є білок (мʼясо, сир, яйця, хліб, печиво, бобові, молочне) — дай реальне значення з етикетки, довідника чи типове.",
     "- pc — вага однієї штуки в грамах, якщо продукт штучний, інакше 0. unit — \"мл\" для напоїв, інакше \"г\".",
     "note — одне коротке речення українською, якщо щось припущено (порція, склад), інакше \"\".",
     "Що не є їжею чи напоєм — пропусти. Нічого не додавай від себе."
@@ -4248,8 +4264,8 @@
   function fdSaid(list){
     var t = sumItems(list);
     var one = function(x){ return x.n + " " + x.g + " " + (x.u || "г"); };
-    return list.length === 1 ? "Записав: " + one(list[0]) + " · " + t.kcal + " ккал."
-         : "Записав " + list.length + " · " + t.kcal + " ккал: " + list.map(one).join(", ") + ".";
+    return list.length === 1 ? "Записав: " + one(list[0]) + " · " + t.kcal + " ккал · Б " + t.p + "."
+         : "Записав " + list.length + " · " + t.kcal + " ккал · Б " + t.p + ": " + list.map(one).join(", ") + ".";
   }
   function fdDone(msg, bad){ fdMsg = msg; fdBad = !!bad; fdBusy = false; renderMenu(); }
   function fdPush(d, list){
@@ -4290,7 +4306,7 @@
   function fdLogWrite(L, kind, logged, err){
     var doc = cloudDoc(); if(!doc || !L) return;
     var e = Object.assign({}, L, { kind:kind, at:new Date().toISOString(), v:FDV,
-      logged:(logged || []).map(function(x){ return { n:x.n, g:x.g, u:x.u || "г", kcal:sumItems([x]).kcal, src:x.src }; }) });
+      logged:(logged || []).map(function(x){ var t = sumItems([x]); return { n:x.n, g:x.g, u:x.u || "г", kcal:t.kcal, p:t.p, src:x.src }; }) });
     if(err) e.err = err;
     try{ doc.collection("foodlog").add(JSON.parse(JSON.stringify(e))).catch(function(){}); }catch(x){}
   }
@@ -4535,18 +4551,8 @@
          + (bal.today ? ii(bal.bmr) + ' з ' + ii(BMR) + ' ккал (на ' + hhmm(Date.now()) + ') · до кінця дня щонайменше ' + ii(bal.full)
                       : ii(BMR) + ' ккал') + '</div>';
     }
-    var fdNow = foodDay(state.selectedDate);
-    if(fdNow) h += foodLogHtml(fdNow);
-    // Записане в застосунку — одразу під «З'їдено», поле вводу — під ним.
-    (en.snacks || []).forEach(function(s, i){
-      var tt = sumItems([s]);
-      // назва окремим рядком: з довідника вона довга, а час і вага мають лишатись видно
-      h += '<div class="mn-snack"><div class="mn-snack-t"><b>' + esc(s.n) + '</b>'
-         +   '<i>' + (s.at ? s.at + ' · ' : '') + s.g + ' ' + (s.u || 'г') + '</i></div>'
-         // білок під калоріями — як у рядках щоденника вище: за ним Влад стежить не менше, ніж за ккал
-         +   '<div class="fd-row-v"><b>' + tt.kcal + ' ккал</b><span>Б ' + Math.round(tt.p || 0) + '</span></div>'
-         +   '<button data-unsnack="' + i + '" aria-label="Прибрати">✕</button></div>';
-    });
+    // Записане в застосунку — у тій самій картці «Зʼїдено», поле вводу — під нею.
+    h += foodLogHtml(foodDay(state.selectedDate), en.snacks);
     h += fdInHtml();
     if(mn && mn.note) h += '<div class="mn-note">' + esc(mn.note) + '</div>';
 
