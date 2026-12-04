@@ -4,3 +4,6 @@ firestore-debug.log
 node_modules/
 tests/out/
 .github/
+__pycache__/
+*.pyc
+tests/out/
