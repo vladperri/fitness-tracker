@@ -25,8 +25,9 @@ export const SHARES = "audiShares";
 export const LEGACY_HOSTS = ["vlad-audi-a6.web.app", "vlad-audi-a6.firebaseapp.com"];
 export const LEGACY_TOKEN = "legacy";
 
-// AI-розбір нарядів: той самий воркер Cloudflare, що й у медкартці (mk-ai). Він перевіряє вхід
-// (Firebase ID token), пускає лише дозволені сайти (ALLOWED_ORIGIN) і передає запит в Anthropic.
-export const AI_URL = "https://mk-ai.wlad-semenyuk97.workers.dev";
+// AI-розбір нарядів: власний воркер Cloudflare audi-ai (код — workers/audi-ai.js). Він перевіряє вхід
+// (Firebase ID token) і запрошення, пускає лише дозволені сайти й передає запит в Anthropic.
+// Тіло запиту має починатися з model і max_tokens — воркер перевіряє лише цей початок.
+export const AI_URL = "https://audi-ai.wlad-semenyuk97.workers.dev";
 export const AI_MODEL = "claude-haiku-5-5";          // швидко й дешево — для друкованих актів
 export const AI_MODEL_PRECISE = "claude-sonnet-5-5"; // «Розпізнати точніше»

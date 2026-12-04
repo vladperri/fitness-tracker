@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - 'audi/**'
+      - 'workers/audi-ai.js'
       - '.github/workflows/audi-deploy.yml'
   workflow_dispatch:
 
@@ -37,6 +38,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Шрифти для однакових метрик
         run: npm install --no-save --prefix "$RUNNER_TEMP/fonts" @fontsource/inter @fontsource/inter-tight @fontsource/ibm-plex-mono
+      - name: Тести воркера audi-ai
+        run: node tests/worker_test.mjs
       - name: Тести
         env:
           FONTSOURCE: ${{ runner.temp }}/fonts/node_modules/@fontsource

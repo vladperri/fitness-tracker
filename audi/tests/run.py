@@ -410,7 +410,7 @@ with sync_playwright() as p:
     def ai_route(page, draft=DRAFT, status=200, err=None):
         calls = []
         def h(route):
-            calls.append({'headers': route.request.headers, 'body': _j2.loads(route.request.post_data)})
+            calls.append({'headers': route.request.headers, 'body': _j2.loads(route.request.post_data), 'raw': route.request.post_data})
             if err is not None: route.fulfill(status=status, content_type='application/json', body=_j2.dumps(err))
             else: route.fulfill(status=200, headers={'content-type': 'text/event-stream'}, body=sse(draft))
         page.route('https://ai.test/**', h)
@@ -431,6 +431,7 @@ with sync_playwright() as p:
     check('ai: request to worker', len(calls) == 1 and calls[0]['headers'].get('authorization') == 'Bearer test-token' and b0.get('model') == 'claude-haiku-5-5' and b0.get('stream') is True
           and b0.get('output_config', {}).get('format', {}).get('type') == 'json_schema' and blocks[0].get('type') == 'image' and blocks[0]['source']['media_type'] == 'image/jpeg'
           and 'мастило в редукторах' in blocks[-1].get('text', ''), {k: b0.get(k) for k in ('model', 'stream')})
+    check('ai: body starts with model and max_tokens (worker checks only that)', bool(calls) and calls[0]['raw'].startswith('{"model":"claude-haiku-5-5","max_tokens":16000,'), calls[0]['raw'][:60] if calls else None)
     check('ai: preview before saving', page.locator('#ai-result').is_visible() and page.locator('#ai-preview .rec-title').inner_text() == 'Заміна мастила в редукторах'
           and page.locator('#ai-preview .item').count() == 3 and 'Готово' in page.locator('#ai-status').inner_text() and page.evaluate('window.__writes.length') == 0, page.locator('#ai-status').inner_text())
     check('ai: planned items listed, unknown dropped', 'передньому редукторі' in page.locator('#ai-preview').inner_text() and 'bogus' not in page.locator('#ai-preview').inner_text())
