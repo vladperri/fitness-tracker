@@ -4047,11 +4047,11 @@
   // 1. Довідник: foods.enc (готує чат з етикеток, чеків Сільпо й звичних порцій),
   //    вивчене тут (state.foods) і холодильник. Знайдене рахуємо самі — миттєво
   //    й без ШІ; штуки переводимо в грами за вагою штуки з довідника.
-  // 2. Решту — Haiku через воркер food-ai, і довідник іде в запиті: модель бере
-  //    цифри звідти, а не вгадує. Нове, що вона розібрала, запамʼятовуємо.
-  // 3. food-ai недоступний — старий шлях через ai-trener (лише з грамами).
+  // 2. Решту — Haiku через ai-trener (режим food), і довідник іде в запиті: модель
+  //    бере цифри звідти, а не вгадує. Нове, що вона розібрала, запамʼятовуємо.
+  //    Тіло запиту збирає трекер — промпт і довідник міняються без передеплою воркера.
+  // 3. Воркер ще без режиму food або впав — старий режим product (лише з грамами).
   // Вагу множить JS, не модель: так цифри збігаються з довідником до грама.
-  var FOOD_AI_URL = "https://food-ai.wlad-semenyuk97.workers.dev";
   var FOOD_MODEL = "claude-haiku-5-5";
   var FD = [], fdDictBusy = false;
   var fdText = "", fdBusy = false, fdMsg = "", fdBad = false, fdImg = null, fdThumb = "";
@@ -4142,7 +4142,7 @@
     return o;
   }
 
-  // ── Haiku через food-ai ───────────────────────────────────────
+  // ── Haiku через ai-trener, режим food ─────────────────────────
   // Обмеження structured outputs: усі обʼєкти з additionalProperties:false, усі поля required.
   var FD_SCHEMA = { type:"object", additionalProperties:false, required:["items", "note"], properties:{
     items:{ type:"array", items:{ type:"object", additionalProperties:false,
@@ -4176,8 +4176,6 @@
         }).join("\n");
   }
   function fdAsk(text, img){
-    if(!FOOD_AI_URL) return Promise.reject(new Error("food-ai не налаштований"));
-    if(!fbUser) return Promise.reject(new Error("Увійди через Google"));
     var all = fdAll();
     var sys = [{ type:"text", text:FD_RULES }];
     // Довідник із чату змінюється рідко — кешуємо, а вивчене й холодильник ідуть окремо після нього.
@@ -4188,17 +4186,12 @@
     var content = [];
     if(img) content.push({ type:"image", source:{ type:"base64", media_type:img.media, data:img.data } });
     content.push({ type:"text", text:"Запис: " + (text || "(лише фото, кількість не вказана)") });
-    var body = { model:FOOD_MODEL, max_tokens:2000, system:sys, messages:[{ role:"user", content:content }],
-                 output_config:{ format:{ type:"json_schema", schema:FD_SCHEMA } } };
-    return fbUser.getIdToken().then(function(tok){
-      return fetch(FOOD_AI_URL, { method:"POST", body:JSON.stringify(body),
-        headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + tok } });
-    }).then(function(r){
-      return r.json().then(function(j){
-        if(!r.ok) throw new Error((j && j.error && (j.error.message || j.error)) || ("food-ai відповів " + r.status));
-        var t = (j.content || []).filter(function(x){ return x.type === "text"; }).map(function(x){ return x.text; }).join("");
-        return JSON.parse(t);
-      });
+    var req = { model:FOOD_MODEL, max_tokens:2000, system:sys, messages:[{ role:"user", content:content }],
+                output_config:{ format:{ type:"json_schema", schema:FD_SCHEMA } } };
+    return askWorker({ kind:"food", req:req }).then(function(j){
+      var t = (j.content || []).filter(function(x){ return x.type === "text"; }).map(function(x){ return x.text; }).join("");
+      if(!t) throw new Error(j.error || "порожня відповідь");
+      return JSON.parse(t);
     });
   }
   function fdFromAi(it, at){
@@ -4252,7 +4245,7 @@
       fdDone(fdSaid(all) + (res.note ? " " + res.note : ""));
     }).catch(function(e){ fdOld(rest, local, img, d, at, e); });
   }
-  // Запасний шлях, поки food-ai не підключений: ai-trener у режимі product, лише з грамами.
+  // Запасний шлях, поки в ai-trener нема режиму food: режим product, лише з грамами.
   function fdOld(rest, local, img, d, at, why){
     var withG = rest.filter(function(it){ return it.g != null; });
     if(img){
