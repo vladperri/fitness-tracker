@@ -1519,6 +1519,59 @@
   body[data-view="fridge"] .toast{bottom:calc(172px + env(safe-area-inset-bottom))}
   .fr-sync b{font-weight:500}
   .fr-sync span{font-weight:400}
+  /* ── Етап 4: статистика ─────────────────────────────────── */
+  .sk-tabs,.sk-rng{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+  .sk-tabs button,.sk-rng button{flex:none;height:44px;padding:0 16px;border-radius:999px;background:#191919;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:16px}
+  .sk-rng button{height:40px;padding:0 14px;font-size:15px}
+  .sk-tabs button.on,.sk-rng button.on{background:#fff;color:#000;border-color:#fff}
+  .sk-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 var(--gap)}
+  .sk-t{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+  .sk-t span{display:block;font-size:13px;color:var(--muted)}
+  .sk-t b{display:block;font-size:26px;font-weight:400;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .sk-t b small{font-size:14px;color:var(--muted)}
+  .sk-t i{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+  .sk{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin-bottom:var(--gap)}
+  .sk h3{font-size:18px;font-weight:400;margin:0}
+  .sk-s{font-size:13px;color:var(--muted);margin-top:3px}
+  .sc{margin-top:12px}
+  .sc-read{font-size:14px;color:var(--ink2);min-height:20px;margin-bottom:8px}
+  .sc-plot{position:relative;height:150px}
+  .sc-goal{position:absolute;left:0;right:0;border-top:1.5px dashed #8A8A8A;z-index:1;pointer-events:none}
+  .sc-zero{position:absolute;left:0;right:0;top:50%;border-top:1px solid #444}
+  .sc-bars{position:absolute;inset:0;display:flex;gap:2px;align-items:flex-end}
+  .sc-b{position:relative;flex:1;height:100%;min-width:0;padding:0;border:0;background:none;display:flex;align-items:flex-end}
+  .sc-b i{display:block;width:100%;border-radius:4px 4px 0 0}
+  .sc-plot.div .sc-b i{position:absolute;left:0;right:0;border-radius:4px}
+  .sc-b.is-sel i{outline:2px solid #fff;outline-offset:1px}
+  .sc-ax{display:flex;gap:2px;margin-top:6px}
+  .sc-ax span{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted);overflow:visible;white-space:nowrap}
+  .sc-line{display:block;width:100%;height:150px;overflow:visible}
+  .sc-line path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+  .sc-line .g{stroke:#8A8A8A;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+  .sc-lw{position:relative;height:150px}
+  .sc-dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid #191919;padding:0}
+  .sc-dot::before{content:"";position:absolute;inset:-12px}
+  .sc-dot.is-sel{box-shadow:0 0 0 2px #fff}
+  .sc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--ink2)}
+  .sc-leg span{display:inline-flex;align-items:center;gap:6px}
+  .sc-leg i{width:10px;height:10px;border-radius:3px}
+  .sc-leg i.ln{height:0;border-top:2px dashed #8A8A8A;border-radius:0;background:none!important;width:14px}
+  .sk-stack{display:flex;gap:2px;height:16px;margin-top:14px}
+  .sk-stack i{border-radius:4px}
+  .sk-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .sk-row b{font-weight:400;color:var(--muted)}
+  .sk-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+  .sk-cal em{font-style:normal;font-size:11px;color:var(--muted);text-align:center}
+  .sk-cal span{min-height:44px;border-radius:10px;background:#212121;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .sk-cal span b{font-size:13px;font-weight:400;color:var(--ink2)}
+  .sk-cal span i{font-style:normal;font-size:10px;color:#fff}
+  .sk-cal span.on{background:#1B3557;border:1px solid #338CED}
+  .sk-cal span.out{opacity:.3}
+  .sk-cal span.td{outline:1.5px solid var(--accent)}
+  .sk-e{font-size:14px;color:var(--muted);line-height:1.45;margin-top:12px}
+  .sk-e.big{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin:6px 0}
+  .sk-btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;margin-top:12px;border-radius:999px;border:1px solid var(--line2);background:#212121;color:var(--ink);font:inherit;font-size:16px}
+  .sk-btn svg{width:18px;height:18px}
 </style>
 </head>
 <body data-view="home">
@@ -4206,10 +4259,11 @@
 
   // 30 окремих читань, а не запит по колекції: доступ до одного
   // документа вже дозволений правилами, і міняти їх не доводиться.
-  function loadStats(){
+  function loadStats(n){
+    n = Math.max(n || ST_DAYS, ST_DAYS);
     if(!fbDb || !fbUser) return Promise.resolve(null);
-    if(stCache) return Promise.resolve(stCache);
-    var days = lastDays(ST_DAYS);
+    if(stCache && stCache.length >= n && stCache[stCache.length - 1].d === todayStr()) return Promise.resolve(stCache);
+    var days = lastDays(n);
     return Promise.all(days.map(function(d){
       return fbDb.collection("health").doc(d).get()
         .then(function(snap){ return { d: d, v: snap.exists ? snap.data() : null }; })
@@ -4308,81 +4362,188 @@
     });
   }
 
-  function renderStats(){
-    var box = document.getElementById("stBody");
-    var sub = document.getElementById("stSub");
-    sub.textContent = "за " + ST_DAYS + " днів";
-
-    // Тренування живуть локально, а не в Firestore — їх можна
-    // порахувати одразу, не чекаючи мережі.
-    var days = lastDays(ST_DAYS), byType = [0, 0, 0], total = 0, lastAgo = null;
-    days.forEach(function(d, i){
-      var e = state.entries[d];
-      if(e && e.wIdx != null && ROTATION[e.wIdx]){
-        byType[e.wIdx]++; total++; lastAgo = days.length - 1 - i;
-      }
-    });
-
-    var h = '<div class="st-grid">'
-      + '<div class="st-tile"><b>' + total + '</b><span>Тренувань за ' + ST_DAYS + ' днів</span></div>'
-      + '<div class="st-tile">'
-      + (lastAgo === null ? '<b class="txt">ще немає</b>'
-         : lastAgo === 0 ? '<b class="txt">сьогодні</b>'
-         : lastAgo === 1 ? '<b class="txt">вчора</b>'
-         : '<b>' + lastAgo + '<small>дн тому</small></b>')
-      + '<span>Останнє тренування</span></div>'
-      + '</div>';
-
-    h += '<div class="st-card"><h3>Ротація</h3>'
-       + '<div class="sub">Скільки разів кожне за ' + ST_DAYS + ' днів</div><div class="st-split">';
-    ROTATION.forEach(function(w, i){
-      h += '<div><b>' + byType[i] + '</b><span>' + esc(w.title) + '</span></div>';
-    });
-    h += '</div></div>';
-
-    box.innerHTML = h + '<div class="pg-empty">Завантажую дані з годинника…</div>';
-
-    loadStats().then(function(rows){
-      if(rows) rows = rows.map(function(r){ return { d:r.d, v:hwFix(r.d, r.v) }; });
-      if(curView !== "stats") return;
-      if(!rows){
-        box.innerHTML = h + '<div class="pg-empty">Увійди в профілі, щоб побачити дані з годинника.</div>';
-        return;
-      }
-      var last = rows.slice(-14);
-      if(!stSel || !last.some(function(r){ return r.d === stSel; })) stSel = last[last.length - 1].d;
-      var int0 = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
-      var steps = bars(rows, "steps", int0);
-      var kcal  = bars(rows, "activeKcal", int0);
-      var dist  = rows.filter(function(r){ return r.v && hwNum(hwVal(r.v, "distanceKm")); });
-      var distAvg = dist.length
-        ? (dist.reduce(function(a, r){ return a + hwNum(hwVal(r.v, "distanceKm")); }, 0) / dist.length) : 0;
-      // «9 272» і «6,8» — як пишуть українською, без хвоста з 14 знаків.
-      var num = function(v){ return Math.round(v).toLocaleString("uk-UA"); };
-
-      var g = h;
-      g += '<div class="st-grid">'
-        + '<div class="st-tile"><b>' + (steps.avg ? num(steps.avg) : "—") + '</b><span>Кроків на день, сер.</span></div>'
-        + '<div class="st-tile"><b>' + (distAvg ? distAvg.toFixed(1).replace(".", ",") : "—")
-        + '<small>км</small></b><span>Дистанція на день</span></div>'
-        + '</div>';
-
-      g += '<div id="stCharts">';
-      if(steps.days) g += stChart("steps", "Кроки", "кроків", steps);
-      if(kcal.days)  g += stChart("activeKcal", "Активні калорії", "ккал", kcal);
-      if(steps.days || kcal.days)
-        g += '<div class="st-leg"><span><i></i>звичайний день</span><span><i class="is-wk"></i>тренування</span>'
-           + '<span><i class="is-sel"></i>обраний</span></div>';
-      g += '</div>';
-      if(!steps.days && !kcal.days){
-        g += '<div class="pg-empty">За останні ' + ST_DAYS
-           + ' днів годинник не записав жодного дня. Запусти шорткат workout.</div>';
-      }
-      box.innerHTML = g;
-      var ch = document.getElementById("stCharts");
-      if(ch) stBind(ch);
-    });
+  // ── статистика: Огляд / Їжа / Спорт / Активність ───────────────────
+  // Кольори серій перевірені validate_palette на чорному фоні:
+  // Б #BF8E1C, Ж #E24D8B, В #338CED; одна серія — шавлія #91AA8C;
+  // дефіцит #338CED / профіцит #E76624. Тексти — завжди текстовими кольорами.
+  var SC = { p:"#BF8E1C", f:"#E24D8B", c:"#338CED", one:"#91AA8C", def:"#338CED", sur:"#E76624", wk:"#338CED", mute:"#3A3A3A" };
+  var stTab = "ov", stRange = 14;
+  function stN(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+  function stTrainD(d){ var e = state.entries[d] || {}; if(e.wIdx != null) return true; return e.train === true; }
+  function stGoalD(d){ var g = goal(); return g.base + (stTrainD(d) ? GOAL_SWING : -GOAL_SWING); }
+  // Зʼїдене за будь-який день — та сама логіка, що й eatenToday.
+  function stEat(d){
+    var t = { kcal:0, p:0, f:0, c:0, n:0 }, fd = foodDay(d), en = state.entries[d] || {};
+    if(fd){ (fd.items || []).forEach(function(x){ t.kcal += x.kcal || 0; t.p += x.p || 0; t.f += x.f || 0; t.c += x.c || 0; t.n++; }); }
+    else { var mn = MENU[d]; if(mn && mn.meals) mn.meals.forEach(function(m){ if(en.meals && en.meals[m.slot]){ var s = sumItems(m.items); t.kcal += s.kcal; t.p += s.p; t.f += s.f; t.c += s.c; t.n++; } }); }
+    (en.snacks || []).forEach(function(s){ var x = sumItems([s]); t.kcal += x.kcal; t.p += x.p; t.f += x.f; t.c += x.c; t.n++; });
+    return t;
   }
+  function stLbl(d){ var x = parseD(d); return stDow[x.getDay()] + ", " + x.getDate() + " " + mNames[x.getMonth()]; }
+
+  // Стовпчики: значення, колір на день, лінія цілі; тап — підпис над графіком.
+  var stCh = [];
+  function stBars(o){
+    var vals = o.vals, max = Math.max.apply(null, vals.map(function(v){ return Math.abs(v || 0); }).concat([o.goal || 0, 1])) * 1.08;
+    var id = stCh.length; stCh.push(o);
+    var h = '<div class="sc" data-ch="' + id + '"><div class="sc-read" id="scr' + id + '">' + (o.hint || "тапни стовпчик — значення дня") + '</div><div class="sc-plot">';
+    if(o.goal) h += '<i class="sc-goal" style="bottom:' + (o.goal / max * 100).toFixed(1) + '%"></i>';
+    h += '<div class="sc-bars">' + vals.map(function(v, i){
+      var hh = v ? Math.max(2, Math.abs(v) / max * 100) : 0;
+      return '<button type="button" class="sc-b" data-i="' + i + '" aria-label="' + esc(stLbl(o.days[i])) + '"><i style="height:' + hh.toFixed(1) + '%;background:' + (v ? o.color(v, i) : "transparent") + '"></i></button>';
+    }).join("") + '</div></div>' + stAxis(o.days) + '</div>';
+    return h;
+  }
+  // Енергобаланс: вгору — дефіцит, вниз — профіцит, від нуля посередині.
+  function stDiv(o){
+    var max = Math.max.apply(null, o.vals.map(function(v){ return Math.abs(v || 0); }).concat([1])) * 1.08;
+    var id = stCh.length; stCh.push(o);
+    return '<div class="sc" data-ch="' + id + '"><div class="sc-read" id="scr' + id + '">тапни стовпчик — значення дня</div><div class="sc-plot div"><i class="sc-zero"></i><div class="sc-bars">'
+      + o.vals.map(function(v, i){
+          var hh = v == null ? 0 : Math.max(2, Math.abs(v) / max * 50);
+          return '<button type="button" class="sc-b" data-i="' + i + '" aria-label="' + esc(stLbl(o.days[i])) + '"><i style="height:' + hh.toFixed(1) + '%;background:' + (v >= 0 ? SC.def : SC.sur) + ';'
+            + (v >= 0 ? 'bottom:50%' : 'top:50%') + '"></i></button>';
+        }).join("") + '</div></div>' + stAxis(o.days) + '</div>';
+  }
+  function stLine(o){
+    var pts = o.pts; if(pts.length < 1) return "";
+    var ys = pts.map(function(p){ return p.v; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+    if(o.goal != null){ lo = Math.min(lo, o.goal); hi = Math.max(hi, o.goal); }
+    var pad = Math.max(.5, (hi - lo) * .15); lo -= pad; hi += pad;
+    var n = o.days.length, W = 320, H = 140;
+    var X = function(d){ return o.days.indexOf(d) / Math.max(1, n - 1) * (W - 16) + 8; }, Y = function(v){ return H - (v - lo) / (hi - lo) * H; };
+    var id = stCh.length; stCh.push(o);
+    var path = pts.map(function(p, i){ return (i ? "L" : "M") + X(p.d).toFixed(1) + " " + Y(p.v).toFixed(1); }).join(" ");
+    var last = pts[pts.length - 1];
+    return '<div class="sc" data-ch="' + id + '"><div class="sc-read" id="scr' + id + '">' + o.fmt(last.v) + ' · ' + stLbl(last.d) + '</div>'
+      + '<div class="sc-lw"><svg class="sc-line" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">'
+      + (o.goal != null ? '<line x1="0" x2="' + W + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '" class="g"/>' : '')
+      + '<path d="' + path + '" stroke="' + o.color + '"/></svg>'
+      + pts.map(function(p){
+          return '<button type="button" class="sc-dot" data-d="' + p.d + '" style="left:' + (X(p.d) / W * 100).toFixed(2) + '%;top:' + (Y(p.v) / H * 100).toFixed(2) + '%;background:' + o.color + '" aria-label="' + esc(stLbl(p.d) + ": " + o.fmt(p.v)) + '"></button>';
+        }).join("") + '</div>' + stAxis(o.days) + '</div>';
+  }
+  function stAxis(days){
+    var n = days.length, step = n <= 7 ? 1 : n <= 14 ? 2 : n <= 30 ? 5 : 15;
+    return '<div class="sc-ax">' + days.map(function(d, i){
+      return '<span>' + ((n - 1 - i) % step === 0 ? parseD(d).getDate() : "") + '</span>'; }).join("") + '</div>';
+  }
+  function stLeg(items){ return '<div class="sc-leg">' + items.map(function(x){ return '<span><i style="background:' + x[0] + '"' + (x[2] ? ' class="ln"' : '') + '></i>' + x[1] + '</span>'; }).join("") + '</div>'; }
+  function stCard(t, sub, body){ return '<div class="sk"><h3>' + t + '</h3>' + (sub ? '<div class="sk-s">' + sub + '</div>' : '') + body + '</div>'; }
+  function stTile(v, lbl, sub){ return '<div class="sk-t"><span>' + lbl + '</span><b>' + v + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</div>'; }
+
+  function renderStats(){
+    var box = document.getElementById("stBody"), sub = document.getElementById("stSub");
+    var days = lastDays(stRange);
+    sub.textContent = stLbl(days[0]).split(", ")[1] + " — " + stLbl(days[days.length - 1]).split(", ")[1];
+    var tabs = [["ov","Огляд"],["food","Їжа"],["sport","Спорт"],["act","Активність"]];
+    var head = '<div class="sk-tabs">' + tabs.map(function(t){ return '<button type="button" data-tab="' + t[0] + '"' + (stTab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join("") + '</div>'
+      + '<div class="sk-rng">' + [[7,"7 дн"],[14,"14 дн"],[30,"30 дн"],[90,"3 міс"]].map(function(r){ return '<button type="button" data-rng="' + r[0] + '"' + (stRange === r[0] ? ' class="on"' : '') + '>' + r[1] + '</button>'; }).join("") + '</div>';
+    var paint = function(rows){
+      if(curView !== "stats") return;
+      stCh = [];
+      var H = {}; (rows || []).forEach(function(r){ H[r.d] = r.v ? hwFix(r.d, r.v) : hwFix(r.d, null); });
+      var eat = days.map(stEat), goals = days.map(stGoalD), g = goal();
+      var hasEat = eat.map(function(e){ return e.n > 0; });
+      var act = days.map(function(d){ var v = H[d] && hwNum(hwVal(H[d], "activeKcal")); return v != null && !isNaN(v) ? v : null; });
+      var h = head;
+      if(stTab === "ov") h += stOverview(days, eat, hasEat, goals, act, g, rows);
+      if(stTab === "food") h += stFood(days, eat, hasEat, goals, g);
+      if(stTab === "sport") h += stSport(days);
+      if(stTab === "act") h += stAct(days, H, rows);
+      box.innerHTML = h;
+    };
+    paint(stCache);
+    if(stTab === "ov" || stTab === "act") loadStats(stRange).then(paint);
+  }
+  function stOverview(days, eat, hasEat, goals, act, g, rows){
+    var bal = days.map(function(d, i){ return (hasEat[i] && act[i] != null) ? (act[i] + BMR) - eat[i].kcal : null; });
+    var bd = bal.filter(function(v){ return v != null; }), sum = bd.reduce(function(a, b){ return a + b; }, 0);
+    var ed = eat.filter(function(e, i){ return hasEat[i]; });
+    var avgK = ed.length ? ed.reduce(function(a, e){ return a + e.kcal; }, 0) / ed.length : 0;
+    var avgP = ed.length ? ed.reduce(function(a, e){ return a + e.p; }, 0) / ed.length : 0;
+    var avgG = ed.length ? goals.filter(function(_, i){ return hasEat[i]; }).reduce(function(a, b){ return a + b; }, 0) / ed.length : g.kcal;
+    var wk = [0, 0, 0], tot = 0;
+    days.forEach(function(d){ var e = state.entries[d]; if(e && e.wIdx != null && ROTATION[e.wIdx]){ wk[e.wIdx]++; tot++; } });
+    var h = '<div class="sk-g">'
+      + stTile(bd.length ? stN(Math.abs(sum)) + ' <small>ккал</small>' : "—", (sum >= 0 ? "Дефіцит" : "Профіцит") + " за " + stRange + " дн", bd.length ? "≈ " + (Math.abs(sum) / 7700).toFixed(1).replace(".", ",") + " кг жиру · " + bd.length + " дн з даними" : (rows ? "немає днів з їжею й годинником" : "потрібен вхід"))
+      + stTile(ed.length ? stN(avgK) + ' <small>/ ' + stN(avgG) + '</small>' : "—", "Їжа, сер. на день", ed.length ? ed.length + " дн записано" : "ще не записував")
+      + stTile(tot + ' <small>з ' + Math.round(stRange / 7 * 3) + '</small>', "Тренувань", ROTATION.map(function(w, i){ return w.title + " " + wk[i]; }).join(" · "))
+      + stTile(ed.length ? Math.round(avgP) + ' <small>/ ' + g.p + ' г</small>' : "—", "Білок, сер.", ed.length ? "норма — " + ed.filter(function(e){ return e.p >= g.p; }).length + " з " + ed.length + " дн" : "")
+      + '</div>';
+    if(bd.length) h += stCard("Енергобаланс", "спалено (базовий + годинник) мінус зʼїдено",
+      stDiv({ days:days, vals:bal, read:function(i){ var v = bal[i]; return v == null ? "немає даних" : (v >= 0 ? "дефіцит " : "профіцит ") + stN(Math.abs(v)) + " ккал"; } })
+      + stLeg([[SC.def, "дефіцит"], [SC.sur, "профіцит"]]));
+    var W = wList().filter(function(x){ return x.d >= days[0]; });
+    h += stCard("Вага", state.wGoal ? "ціль " + wFmt(state.wGoal) + " кг · записи «Вага зранку»" : "записи «Вага зранку»",
+      W.length ? stLine({ days:days, pts:W.map(function(x){ return { d:x.d, v:x.kg }; }), goal:state.wGoal || null, color:SC.one, fmt:function(v){ return wFmt(v) + " кг"; } })
+               : '<div class="sk-e">Ще немає записів за цей період. Записуй вагу зранку в профілі — тут буде лінія тренду.</div><button class="sk-btn" type="button" data-wadd="1">' + R_PLUS + 'Записати вагу</button>');
+    return h;
+  }
+  function stFood(days, eat, hasEat, goals, g){
+    if(!hasEat.some(Boolean)) return '<div class="sk-e big">За цей період їжу ще не записано.</div>';
+    var h = stCard("Калорії", "зʼїдено проти норми дня", stBars({ days:days, vals:eat.map(function(e, i){ return hasEat[i] ? e.kcal : 0; }), goal:g.kcal,
+        color:function(v, i){ return v > goals[i] ? SC.sur : SC.one; }, read:function(i){ return hasEat[i] ? stN(eat[i].kcal) + " з " + stN(goals[i]) + " ккал" + (stTrainD(days[i]) ? " · зал" : " · відпочинок") : "не записано"; } })
+      + stLeg([[SC.one, "у межах"], [SC.sur, "понад норму"], ["#8A8A8A", "норма", 1]]));
+    h += stCard("Білок", "г на день · ціль " + g.p, stBars({ days:days, vals:eat.map(function(e, i){ return hasEat[i] ? e.p : 0; }), goal:g.p,
+        color:function(){ return SC.p; }, read:function(i){ return hasEat[i] ? Math.round(eat[i].p) + " з " + g.p + " г" : "не записано"; } })
+      + stLeg([[SC.p, "білок"], ["#8A8A8A", g.p + " г", 1]]));
+    var P = 0, F = 0, C = 0; eat.forEach(function(e){ P += e.p * 4; F += e.f * 9; C += e.c * 4; });
+    var T = P + F + C || 1, pc = function(v){ return Math.round(v / T * 100); };
+    h += stCard("Звідки калорії", "частка ккал за " + stRange + " дн", '<div class="sk-stack"><i style="flex:' + P + ';background:' + SC.p + '"></i><i style="flex:' + F + ';background:' + SC.f + '"></i><i style="flex:' + C + ';background:' + SC.c + '"></i></div>'
+      + stLeg([[SC.p, "Білок " + pc(P) + "%"], [SC.f, "Жири " + pc(F) + "%"], [SC.c, "Вуглеводи " + pc(C) + "%"]]));
+    var cnt = {};
+    days.forEach(function(d){ lgRows(d).forEach(function(r){ var k = r.n.replace(/,?\s*\d+[.,]?\d*\s*(г|мл|шт)\b.*$/i, "").trim(); if(k) cnt[k] = (cnt[k] || 0) + 1; }); });
+    var top = Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; }).slice(0, 6);
+    if(top.length) h += stCard("Що їси найчастіше", "з записів чату й застосунку", top.map(function(k){ return '<div class="sk-row"><span>' + esc(k) + '</span><b>' + cnt[k] + '</b></div>'; }).join(""));
+    return h;
+  }
+  function stSport(days){
+    var wk = [0, 0, 0], tot = 0;
+    days.forEach(function(d){ var e = state.entries[d]; if(e && e.wIdx != null && ROTATION[e.wIdx]){ wk[e.wIdx]++; tot++; } });
+    var h = '<div class="sk-g">' + stTile(String(tot), "Тренувань", (tot / (stRange / 7)).toFixed(1).replace(".", ",") + " на тиждень")
+      + stTile(ROTATION.map(function(w, i){ return wk[i]; }).join(" · "), "Push · Pull · Legs", "за " + stRange + " дн") + '</div>';
+    // Календар — тижні з понеділка, клітинка — день; тренування підписане.
+    var first = mondayOf(parseD(days[0])), last = parseD(days[days.length - 1]), cells = "", x = new Date(first), today = todayStr();
+    while(x <= last || (x.getDay() !== 1)){
+      var d = fmt(x), e = state.entries[d], w = e && e.wIdx != null ? ROTATION[e.wIdx] : null, out = d < days[0] || d > days[days.length - 1];
+      cells += '<span class="' + (w ? "on" : "") + (out ? " out" : "") + (d === today ? " td" : "") + '"><b>' + x.getDate() + '</b>' + (w ? '<i>' + esc(w.title) + '</i>' : '') + '</span>';
+      x.setDate(x.getDate() + 1);
+      if(x > last && x.getDay() === 1) break;
+    }
+    h += stCard("Календар", "тренування з трекера", '<div class="sk-cal">' + dLetters.map(function(l){ return '<em>' + l + '</em>'; }).join("") + cells + '</div>');
+    // Тривалість — з журналу таймера (entries[день].sess), якщо він є.
+    var dur = days.map(function(d){ var s = (state.entries[d] || {}).sess; if(!s) return 0; var a = s.start || (s.ph && s.ph[0] && s.ph[0].t), b = s.end || s.fin; return a && b ? Math.round((b - a) / 60000) : 0; });
+    if(dur.some(function(v){ return v > 0 && v < 400; }))
+      h += stCard("Тривалість", "хв, з журналу таймера", stBars({ days:days, vals:dur.map(function(v){ return v > 0 && v < 400 ? v : 0; }), color:function(){ return SC.wk; }, read:function(i){ var w = stWk(days[i]); return dur[i] ? dur[i] + " хв" + (w ? " · " + w.title : "") : "без таймера"; } }));
+    return h;
+  }
+  function stAct(days, H, rows){
+    if(!rows) return '<div class="sk-e big">Увійди в профілі, щоб побачити дані з годинника.</div>';
+    var ser = function(k){ return days.map(function(d){ var v = H[d] && hwNum(hwVal(H[d], k)); return v != null && !isNaN(v) ? +v : 0; }); };
+    var steps = ser("steps"), kc = ser("activeKcal"), km = ser("distanceKm"), rhr = ser("restingHR");
+    if(!steps.some(Boolean) && !kc.some(Boolean)) return '<div class="sk-e big">За цей період годинник не записав жодного дня. Запусти шорткат workout.</div>';
+    var avg = function(a){ var l = a.filter(Boolean); return l.length ? l.reduce(function(x, y){ return x + y; }, 0) / l.length : 0; };
+    var h = stCard("Кроки", "сер. " + stN(avg(steps)) + " на день", stBars({ days:days, vals:steps, goal:10000, color:function(){ return SC.one; }, read:function(i){ return steps[i] ? stN(steps[i]) + " кроків" : "немає даних"; } }) + stLeg([[SC.one, "кроки"], ["#8A8A8A", "10 тис.", 1]]));
+    h += stCard("Активні ккал", "з годинника · сер. " + stN(avg(kc)), stBars({ days:days, vals:kc, color:function(){ return SC.one; }, read:function(i){ return kc[i] ? stN(kc[i]) + " ккал" + (stWk(days[i]) ? " · " + stWk(days[i]).title : "") : "немає даних"; } }));
+    if(km.some(Boolean)) h += stCard("Дистанція", "км на день · сер. " + avg(km).toFixed(1).replace(".", ","), stBars({ days:days, vals:km, color:function(){ return SC.one; }, read:function(i){ return km[i] ? km[i].toFixed(1).replace(".", ",") + " км" : "немає даних"; } }));
+    var rp = days.map(function(d, i){ return rhr[i] ? { d:d, v:rhr[i] } : null; }).filter(Boolean);
+    if(rp.length > 1) h += stCard("Пульс у спокої", "уд/хв · нижче — краща форма", stLine({ days:days, pts:rp, color:SC.one, fmt:function(v){ return Math.round(v) + " уд/хв"; } }));
+    return h;
+  }
+  // Тапи: вкладки, діапазон, стовпчики й точки.
+  document.getElementById("stBody").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.tab){ stTab = b.dataset.tab; renderStats(); return; }
+    if(b.dataset.rng){ stRange = +b.dataset.rng; renderStats(); return; }
+    if(b.dataset.wadd){ wSheet(); return; }
+    var sc = b.closest(".sc"); if(!sc) return;
+    var o = stCh[+sc.dataset.ch], r = document.getElementById("scr" + sc.dataset.ch);
+    sc.querySelectorAll(".is-sel").forEach(function(x){ x.classList.remove("is-sel"); });
+    b.classList.add("is-sel");
+    if(b.dataset.i != null && o.read){ var i = +b.dataset.i; r.textContent = stLbl(o.days[i]) + " · " + o.read(i); }
+    else if(b.dataset.d && o.fmt){ var p = o.pts.filter(function(x){ return x.d === b.dataset.d; })[0]; if(p) r.textContent = stLbl(p.d) + " · " + o.fmt(p.v); }
+  });
 
   // ── профіль ───────────────────────────────────────────────────
   var PR_IC = {
