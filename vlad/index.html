@@ -1203,7 +1203,8 @@
     --ink2:#C8C8C8; --muted:#A3A3A3;
     --green:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(230,244,226,.55) 46%,rgba(255,255,255,0) 60%),linear-gradient(180deg,#9DB597 0%,#7A9F66 45%,#566D41 100%);
   }
-  html{background:radial-gradient(120% 46vh at 70% 0%,rgba(145,170,140,.20) 0%,rgba(145,170,140,.05) 45%,rgba(145,170,140,0) 75%) no-repeat,#000}
+  /* Влад 05.12: світіння — більше ніж на пів екрана, з правого верхнього кута */
+  html{background:radial-gradient(150% 72vh at 78% 0%,rgba(145,170,140,.30) 0%,rgba(145,170,140,.12) 40%,rgba(145,170,140,.03) 68%,rgba(145,170,140,0) 88%) no-repeat,#000}
   body{font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-synthesis:none}
   h1,h2,h3,h4{font-weight:500}
   /* Головні дії — зелений градієнт із чорним текстом */
@@ -1251,7 +1252,7 @@
   #mnSec .sec-ico{display:none}
   #mnSec .sec-head{margin-bottom:14px}
   #mnSec .sec-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink)}
-  .fd-top{display:block;margin-bottom:16px;cursor:default}
+  .fd-top{display:block;margin-bottom:16px;cursor:pointer}
   .fd-big{font-size:52px;font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
   .fd-big b{font-weight:400}
   .fd-big span{color:#6E6E6E}
@@ -1614,7 +1615,9 @@
   .af-t span{font-size:15px}
   .af-t u{text-decoration:none;color:var(--accent)}
   .af-seg{margin-top:10px}
-  .rc-ph,.rs-ph,.rp-ph{position:relative;overflow:hidden}
+  .rc-ph,.rs-ph{position:relative;overflow:hidden}
+  /* фото рецепта — на всю шапку 300px; relative тут стискало його до смужки */
+  .rp-ph{overflow:hidden}
   .rc-ph img,.rs-ph img,.rp-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .rp-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,#000 100%)}
   .rp-credit{font-size:12px;color:var(--muted);margin-top:8px}
@@ -1633,6 +1636,38 @@
   .fd-big{font-size:40px;letter-spacing:-.035em}
   .fd-sub{font-size:17px;letter-spacing:-.01em;margin-top:8px}
   .pr-goal-n b{font-size:40px}
+  /* Результати тренування як у Fitness (макет «Тренування», W01–W03) */
+  .wr{display:flex;flex-direction:column;gap:12px;width:100%;padding:14px;border-radius:20px;background:var(--card2);border:0;color:var(--ink);font:inherit;text-align:left}
+  .wr + .wr{margin-top:8px}
+  .wr-h{display:flex;align-items:center;gap:12px}
+  .wr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .wr-t b{font-size:17px;font-weight:400;letter-spacing:-.015em}
+  .wr-t span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .wr-v{font-size:24px;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .wr-v u,.wm b u,.wo-hd b u{text-decoration:none;font-size:14px;font-weight:500;letter-spacing:0;margin-left:2px}
+  .wr-c{flex:none;color:var(--muted);display:grid}
+  .wr-c svg{width:16px;height:16px}
+  .wr-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .wr-g .wm:last-child:nth-child(odd){grid-column:1/-1}
+  .wm{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;border-radius:16px;background:#191919;border:1px solid #333}
+  .wm span{font-size:13px;color:#C8C8C8}
+  .wm b{font-size:22px;font-weight:400;letter-spacing:-.025em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .wo-s{overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .wo-hd{display:flex;flex-direction:column;gap:4px;margin:14px 0 18px}
+  .wo-hd span{font-size:14px;color:var(--muted)}
+  .wo-hd h2{margin:0;font-size:32px;font-weight:400;letter-spacing:-.025em;line-height:1.05}
+  .wo-hd b{font-size:32px;font-weight:400;letter-spacing:-.02em}
+  .wo-l{font-size:20px;letter-spacing:-.015em;margin-bottom:10px}
+  .wo-g .wm{background:#212121}
+  .wo-e{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:14px;border-radius:20px;background:#212121}
+  .wo-e span{display:block;font-size:14px;color:#C8C8C8}
+  .wo-e b{display:block;font-size:22px;font-weight:400;color:#E3C27A;margin-top:4px}
+  .wo-bars{display:flex;align-items:flex-end;gap:4px}
+  .wo-bars i{width:8px;border-radius:2px;background:#3A3A3A}
+  .wo-ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+  .wo-ch button{height:44px;border-radius:14px;border:1px solid var(--line2);background:none;color:var(--ink);font:inherit;font-size:16px}
+  .wo-ch button.on{background:#E3C27A;border-color:#E3C27A;color:#000}
+  .wo-n{font-size:13px;color:var(--muted);line-height:1.45;margin:14px 0}
 </style>
 </head>
 <body data-view="home">
@@ -1965,20 +2000,61 @@
   try{ firebase.initializeApp(FB_CONFIG); fbAuth=firebase.auth(); fbDb=firebase.firestore(); }catch(e){}
   function cloudDoc(){ return (fbDb&&fbUser)?fbDb.collection("users").doc(fbUser.uid):null; }
   // foods — продукти, вивчені під час запису їжі: потрібні на всіх пристроях.
-  function pushToCloud(){ var d=cloudDoc(); if(d) d.set(JSON.parse(JSON.stringify({entries:state.entries,goal:state.goal||null,foods:state.foods||[]})),{merge:true}).catch(function(){}); }
+  // Вага, ціль, норма й правки записів чату теж ідуть у хмару — інакше на Mac їх не видно.
+  // Хто новіший, вирішує мітка часу (syncAt): частина — ціла, правки — по днях.
+  var syncSnap = null;
+  function syncSig(){
+    var fd = {}; Object.keys(state.fdEdit || {}).forEach(function(d){ fd[d] = JSON.stringify(state.fdEdit[d]); });
+    return { w:JSON.stringify(state.weights || {}), p:JSON.stringify([state.goal || null, state.wGoal || null, state.goalSwing == null ? null : state.goalSwing]), fd:fd };
+  }
+  function syncStamp(){
+    var now = Date.now(), cur = syncSig(), a = state.syncAt = state.syncAt || {};
+    a.fd = a.fd || {};
+    if(!syncSnap){ syncSnap = cur; return; }
+    if(cur.w !== syncSnap.w) a.w = now;
+    if(cur.p !== syncSnap.p) a.p = now;
+    Object.keys(Object.assign({}, cur.fd, syncSnap.fd)).forEach(function(d){ if(cur.fd[d] !== syncSnap.fd[d]) a.fd[d] = now; });
+    syncSnap = cur;
+  }
+  function pushToCloud(){ var d=cloudDoc(); if(d) d.set(JSON.parse(JSON.stringify({entries:state.entries,goal:state.goal||null,foods:state.foods||[],
+    weights:state.weights||{}, wGoal:state.wGoal||null, goalSwing:state.goalSwing==null?null:state.goalSwing, fdEdit:state.fdEdit||{}, syncAt:state.syncAt||{}})),{merge:true}).catch(function(){}); }
+  function syncMerge(c){
+    var la = state.syncAt = state.syncAt || {}, ca = c.syncAt || {}, newer = false;
+    la.fd = la.fd || {}; var cfd = ca.fd || {};
+    // обидві без міток (дані до синхронізації) — обʼєднуємо, локальне в пріоритеті
+    if(!ca.w && !la.w){ state.weights = Object.assign({}, c.weights || {}, state.weights || {}); }
+    else if((ca.w || 0) > (la.w || 0)){ state.weights = c.weights || {}; la.w = ca.w; } else if((la.w || 0) > (ca.w || 0)) newer = true;
+    if(!ca.p && !la.p){
+      if(state.wGoal == null && c.wGoal) state.wGoal = c.wGoal;
+      if(state.goalSwing == null && c.goalSwing != null) state.goalSwing = c.goalSwing;
+    } else if((ca.p || 0) > (la.p || 0)){
+      if(c.goal) state.goal = c.goal;
+      state.wGoal = c.wGoal || undefined; state.goalSwing = c.goalSwing == null ? undefined : c.goalSwing; la.p = ca.p;
+    } else if((la.p || 0) > (ca.p || 0)) newer = true;
+    state.fdEdit = state.fdEdit || {};
+    Object.keys(Object.assign({}, cfd, la.fd, c.fdEdit || {})).forEach(function(d){
+      if(!cfd[d] && !la.fd[d]){ if(!state.fdEdit[d] && (c.fdEdit || {})[d]) state.fdEdit[d] = c.fdEdit[d]; }
+      else if((cfd[d] || 0) > (la.fd[d] || 0)){ var e = (c.fdEdit || {})[d]; if(e) state.fdEdit[d] = e; else delete state.fdEdit[d]; la.fd[d] = cfd[d]; }
+      else if((la.fd[d] || 0) > (cfd[d] || 0)) newer = true;
+    });
+    syncSnap = syncSig();
+    return newer;
+  }
   function syncFromCloud(){
     var d=cloudDoc(); if(!d) return;
     d.get().then(function(s){
       var cl = s.exists?(s.data().entries||{}):{};
       state.entries = Object.assign({}, cl, state.entries);
       if(!state.goal && s.exists && s.data().goal) state.goal = s.data().goal;
+      var newer = s.exists ? syncMerge(s.data()) : false;
       // вивчені продукти: обʼєднуємо за назвою, локальне новіше
       if(s.exists && Array.isArray(s.data().foods)){
         var seen = {}; (state.foods || []).forEach(function(x){ seen[String(x.n).toLowerCase()] = 1; });
         state.foods = (state.foods || []).concat(s.data().foods.filter(function(x){ return x && x.n && !seen[String(x.n).toLowerCase()]; }));
       }
       saveRaw(JSON.stringify(state)); renderAll();
-      if(!s.exists) pushToCloud();
+      if(curView === "profile") renderProfile();
+      if(!s.exists || newer) pushToCloud();
     }).catch(function(){});
   }
   function updateAuthUI(){
@@ -2008,12 +2084,13 @@
   if(!state.entries) state.entries={};
   if(typeof state.cycle!=="number") state.cycle=0;
   state.selectedDate=todayStr();
+  syncSnap = syncSig();   // точка відліку: що змінилось після запуску — отримує мітку часу
   function entry(){
     var d=state.selectedDate;
     if(!state.entries[d]) state.entries[d]={activity:{},meals:{},water:0};
     return state.entries[d];
   }
-  function save(){ saveRaw(JSON.stringify(state)); pushToCloud(); }
+  function save(){ syncStamp(); saveRaw(JSON.stringify(state)); pushToCloud(); }
 
   var dNames=["Неділя","Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота"];
   var mNames=["січ","лют","бер","кві","тра","чер","лип","сер","вер","жов","лис","гру"];
@@ -2274,11 +2351,15 @@
       weekStart = addDays(weekStart, dx < 0 ? 7 : -7); renderCalendar();
     }, { passive:true });
   })();
+  // Без системного confirm: скидаємо одразу, а тост «Скасувати» повертає день як був.
   function resetDay(){
-    if(!confirm("Скинути всі відмітки за "+state.selectedDate+"?")) return;
-    var prev=state.entries[state.selectedDate];
+    var d=state.selectedDate, prev=state.entries[d], cyc=state.cycle;
     if(prev && prev.wIdx!=null) state.cycle=prev.wIdx;
-    state.entries[state.selectedDate]={activity:{},meals:{},water:0}; save(); renderAll();
+    state.entries[d]={activity:{},meals:{},water:0}; save(); renderAll();
+    toast("День скинуто", "Скасувати", function(){
+      if(prev) state.entries[d]=prev; else delete state.entries[d];
+      state.cycle=cyc; save(); renderAll(); if(curView==="profile") renderProfile();
+    });
   }
 
   var modal=document.getElementById("modal");
@@ -3003,7 +3084,8 @@
     $("tmrName").textContent = "Тренування завершено";
     $("tmrMeta").textContent = "Час у роботі: " + mmss(Math.round(T.total));
     if(T.wIdx != null){
-      var fin = entry();
+      var fd = (T.sess && T.sess.day) || todayStr();
+      var fin = state.entries[fd] = state.entries[fd] || {activity:{},meals:{},water:0};
       fin.wIdx = T.wIdx;
       state.cycle = (T.wIdx + 1) % ROTATION.length;
       save(); renderActivity(); renderCalendar();
@@ -3276,7 +3358,7 @@
     ws.forEach(function(w){
       var t = hwType(hwVal(w,"type")), g = byKey[t.key];
       if(!g){
-        g = byKey[t.key] = { label:t.label, icon:t.icon, min:0, kcal:0, steps:0, km:0,
+        g = byKey[t.key] = { key:t.key, label:t.label, icon:t.icon, min:0, kcal:0, steps:0, km:0,
           hrSum:0, hrMin:0, hrMax:null, starts:[], spans:[], okK:true, okS:true, okD:true };
         groups.push(g);
       }
@@ -3338,18 +3420,18 @@
       // ── Спорт: те, що годинник записав як тренування ──
       html += '<div class="hw-lbl"><div>' + dot("sp") + 'Спорт</div><span>' + dur(tw.min)
             + (tw.okK ? ' · ' + int(tw.kcal) + ' ккал' : '') + '</span></div>';
-      groups.forEach(function(g){
-        // Час — окремим рядком: разом із км і пульсом на 375 px він рвався посередині.
-        var when = g.spans.length === 1 ? g.spans[0] : g.starts.join(", "), bits = [];
-        // Дистанція має сенс лише для кардіо: на силовому це ходьба між
-        // тренажерами, шум, який ще й переносить рядок.
-        if(g.icon !== HW_IC_STR && g.km > 0.05) bits.push(km(g.km) + " км");
-        if(g.hrMin) bits.push('пульс ' + Math.round(g.hrSum / g.hrMin) + (g.hrMax ? " / " + Math.round(g.hrMax) : ""));
-        html += '<div class="hw-wk"><div class="hw-wk-ic">' + g.icon + '</div>'
-              + '<div class="hw-wk-t"><b>' + esc(g.label) + '</b>'
-              + (when ? '<span>' + when + '</span>' : '') + (bits.length ? '<span>' + bits.join(" · ") + '</span>' : '') + '</div>'
-              + '<div class="hw-wk-v"><b>' + (g.min < 100 ? Math.round(g.min) + " хв" : dur(g.min)) + '</b>'
-              + (g.okK ? '<span>' + int(g.kcal) + ' ккал</span>' : '') + '</div></div>';
+      // Як у Apple Fitness: тип, головна цифра (км для бігу, ккал для решти), час
+      // і 2–3 метрики своїм кольором у плитках. Тап — деталі з усіма метриками й зусиллям.
+      hwGroups[d] = groups;
+      groups.forEach(function(g, gi){
+        var M = woMetrics(g), hd = M.head, pick = M.run ? ["Час", "Темп", "Пульс сер."] : ["Час", "Пульс сер."];
+        var when = g.spans.length === 1 ? g.spans[0] : g.starts.join(", ");
+        var eff = woEffort(d, g.key);
+        html += '<button class="wr" type="button" data-wo="' + gi + '"><div class="wr-h"><div class="hw-wk-ic">' + g.icon + '</div>'
+              + '<div class="wr-t"><b>' + esc(g.label) + '</b>' + ((when || eff) ? '<span>' + [when, eff ? 'зусилля ' + eff : ''].filter(Boolean).join(' · ') + '</span>' : '') + '</div>'
+              + (hd ? '<div class="wr-v" style="color:' + hd[3] + '">' + hd[1] + '<u>' + hd[2] + '</u></div>' : '')
+              + '<i class="wr-c">' + CHEV_S + '</i></div>'
+              + '<div class="wr-g">' + M.list.filter(function(x){ return pick.indexOf(x[0]) >= 0; }).map(woMet).join("") + '</div></button>';
       });
 
       // ── Денна: день мінус тренування ──
@@ -3405,6 +3487,66 @@
                    + 'Зазвичай це означає, що годинник того дня не писав даних.</div>';
     box.innerHTML = html + syncEnd;
     bindSync();
+    box.querySelectorAll("[data-wo]").forEach(function(b){ b.onclick = function(){ woOpen(d, +b.dataset.wo); }; });
+  }
+
+  // ── Результати тренування як у Fitness ──────────────────────────
+  // Кольори метрик — з макета «Тренування» (палітра Eleven): час — пісок, енергія — теплий,
+  // дистанція й темп — шавлія, пульс — червонуватий, каденс — бірюзовий.
+  var WO_C = { t:"#E3C27A", k:"#E8A58C", d:"#A9C79F", h:"#F08A7A", c:"#9FC7C0" };
+  var hwGroups = {};
+  var WO_EFF = ["", "Легко", "Легко", "Легко", "Помірно", "Помірно", "Помірно", "Важко", "Важко", "Дуже важко", "Максимум"];
+  function woHms(m){ var s = Math.round(m * 60), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
+    return h + ":" + pad(mi) + ":" + pad(se); }
+  function woMetrics(g){
+    var run = /run/.test(g.key) && g.km > 0.05, L = [], f1 = function(v){ return (Math.round(v * 100) / 100).toFixed(2).replace(".", ","); };
+    var head = null;
+    L.push(["Час", woHms(g.min), "", WO_C.t]);
+    if(run) L.push(["Дистанція", f1(g.km), "км", WO_C.d]);
+    if(g.okK && g.kcal > 0) L.push(["Активні", Math.round(g.kcal), "ккал", WO_C.k]);
+    if(run && g.okS && g.steps > 0 && g.min > 0) L.push(["Каденс", Math.round(g.steps / g.min), "кроків/хв", WO_C.c]);
+    if(run){ var ps = g.min * 60 / g.km; L.push(["Темп", Math.floor(ps / 60) + "′" + pad(Math.round(ps % 60)) + "″", "/км", WO_C.d]); }
+    if(g.hrMin) L.push(["Пульс сер.", Math.round(g.hrSum / g.hrMin), "уд/хв", WO_C.h]);
+    if(g.hrMax) L.push(["Пульс макс.", Math.round(g.hrMax), "уд/хв", WO_C.h]);
+    if(run) head = ["", f1(g.km), "км", WO_C.d];
+    else if(g.okK && g.kcal > 0) head = ["", Math.round(g.kcal), "ккал", WO_C.k];
+    else head = ["", Math.round(g.min), "хв", WO_C.t];
+    return { run:run, head:head, list:L };
+  }
+  function woMet(x){ return '<div class="wm"><span>' + x[0] + '</span><b style="color:' + x[3] + '">' + x[1] + (x[2] ? '<u>' + x[2] + '</u>' : '') + '</b></div>'; }
+  // Зусилля 1–10 ставить сам Влад — живе в дні (entries), тож іде в хмару разом із ним.
+  function woEffort(d, k){ var e = state.entries[d]; return e && e.effort ? e.effort[k] || 0 : 0; }
+  var woEl = null, woCur = null;
+  function woOpen(d, gi){
+    var g = (hwGroups[d] || [])[gi]; if(!g) return;
+    woCur = { d:d, gi:gi };
+    if(!woEl){ woEl = document.createElement("div"); woEl.id = "wo"; woEl.className = "rs"; woEl.setAttribute("aria-hidden", "true"); document.body.appendChild(woEl);
+      woEl.addEventListener("click", function(e){
+        if(e.target.closest("[data-wox]")){ woClose(); return; }
+        var b = e.target.closest("[data-eff]"); if(!b || !woCur) return;
+        var g2 = (hwGroups[woCur.d] || [])[woCur.gi]; if(!g2) return;
+        var en = state.entries[woCur.d] = state.entries[woCur.d] || {activity:{},meals:{},water:0};
+        en.effort = en.effort || {}; var v = +b.dataset.eff;
+        if(en.effort[g2.key] === v) delete en.effort[g2.key]; else en.effort[g2.key] = v;
+        save(); woPaint(); renderWatch();
+      });
+    }
+    woPaint(); woEl.classList.add("open"); woEl.setAttribute("aria-hidden", "false"); lockScroll();
+  }
+  function woClose(){ if(!woEl) return; woEl.classList.remove("open"); woEl.setAttribute("aria-hidden", "true"); document.body.classList.remove("rlock"); }
+  function woPaint(){
+    var g = (hwGroups[woCur.d] || [])[woCur.gi]; if(!g) return;
+    var M = woMetrics(g), eff = woEffort(woCur.d, g.key), dt = parseD(woCur.d);
+    var when = (g.spans.length === 1 ? g.spans[0] : g.starts.join(", "));
+    var bars = [10, 14, 18, 22, 26].map(function(h, i){ return '<i style="height:' + h + 'px' + (i < Math.round(eff / 2) ? ';background:#E3C27A' : '') + '"></i>'; }).join("");
+    woEl.innerHTML = '<div class="rs-bg" data-wox="1"></div><div class="rs-s wo-s" role="dialog" aria-label="' + esc(g.label) + '"><div class="grabber"></div>'
+      + '<div class="wo-hd"><span>' + dt.getDate() + ' ' + mNames[dt.getMonth()] + (when ? ', ' + when : '') + ' · Apple Watch</span>'
+      + '<h2>' + esc(g.label) + '</h2><b style="color:' + M.head[3] + '">' + M.head[1] + '<u>' + M.head[2] + '</u></b></div>'
+      + '<div class="wo-l">Деталі</div><div class="wr-g wo-g">' + M.list.map(woMet).join("") + '</div>'
+      + '<div class="wo-e"><div><span>Зусилля</span><b>' + (eff ? eff + ' · ' + WO_EFF[eff] : 'ще не оцінене') + '</b></div><div class="wo-bars">' + bars + '</div></div>'
+      + '<div class="wo-ch">' + [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<button type="button" data-eff="' + n + '"' + (n === eff ? ' class="on"' : '') + '>' + n + '</button>'; }).join("") + '</div>'
+      + '<p class="wo-n">' + (M.run ? 'Каденс = кроки ÷ хвилини, темп = час ÷ км — рахує трекер із замірів годинника.' : 'Межі й назва — з таймера трекера, ккал і пульс — з годинника за цей час.') + '</p>'
+      + '<button class="te-l" type="button" data-wox="1">Закрити</button></div>';
   }
 
   function loadWatch(d){
@@ -4124,6 +4266,7 @@
   function lgSave(){
     var o = lgCur, d = state.selectedDate, n = document.getElementById("lgN").value.trim() || o.n;
     var at = document.getElementById("lgAt").value || o.at, q = lgQ();
+    if(!(q > 0)){ lgClose(); lgDelete(o.id); return; }
     if(o.app){
       var s = state.entries[d].snacks[+o.id.slice(2)];
       s.n = n; s.at = at; s.slot = o.slot; s.g = Math.round(q * 100) / 100;
@@ -4943,14 +5086,14 @@
     shrink(f).then(function(img){
       if(frOne){ frOne.img = img; frPaint(); }
     }).catch(function(){
-      alert("Не вдалося прочитати це фото.");
+      toast("Не вдалося прочитати це фото");
     });
   });
 
   function frOneSend(){
     if(!frOne || frOne.busy) return;
     var name = (frOne.name || "").trim();
-    if(!name && !frOne.img){ alert("Додай фото або напиши, що це."); return; }
+    if(!name && !frOne.img){ toast("Додай фото або напиши, що це"); var q = document.getElementById("frName"); if(q) q.focus(); return; }
 
     frOne.busy = true; frPaint();
     var payload = { kind:"product" };
@@ -5749,7 +5892,6 @@
     if(b.id === "mnMore"){ mealsOpen = !mealsOpen; renderMenu(); return; }
     if(b.id === "mnFridge"){ frOpen(); return; }
     if(b.id === "mnGen"){ mnGenerate(); return; }
-    if(b.id === "mnSnack"){ mnAddSnack(); return; }
     if(b.id === "fdGo"){ fdSend(); return; }
     if(b.id === "fdAdd"){ document.getElementById("fdFile").click(); return; }
     if(b.dataset.phx != null){ fdImgs.splice(+b.dataset.phx, 1); fdMsg = ""; renderMenu(); return; }
@@ -5771,39 +5913,15 @@
     }
   });
 
-  // Норму правимо тапом по рядку з калоріями — але не по кнопці в ньому.
+  // Тап по великій цифрі калорій — той самий аркуш норм, що й у профілі (без системних prompt).
   document.getElementById("mnBody").addEventListener("click", function(e){
     if(e.target.closest("button")) return;
-    if(!e.target.closest(".fd-top")) return;
-    var g = goal();
-    var k = prompt("Базова норма калорій (±" + GOAL_SWING + " за типом дня):", g.base);
-    if(k === null) return;
-    var p = prompt("Норма білка, г:", g.p);           if(p === null) return;
-    k = parseInt(k, 10); p = parseInt(p, 10);
-    if(!(k > 0) || !(p > 0)){ alert("Потрібні числа."); return; }
-    state.goal = { kcal:k, p:p };
-    save(); renderMenu();
+    if(e.target.closest(".fd-top")) normSheet();
   });
-
-  function mnAddSnack(){
-    if(!FR.length){ alert("Холодильник порожній — нема що додати."); return; }
-    var names = FR.map(function(x, i){ return (i+1) + ". " + x.n; }).join("\n");
-    var pick = prompt("Що зʼїв? Введи номер:\n\n" + names);
-    if(pick === null) return;
-    var i = parseInt(pick, 10) - 1;
-    if(!FR[i]){ alert("Немає такого номера."); return; }
-    var g = prompt("Скільки грамів?", "100"); if(g === null) return;
-    g = parseInt(g, 10);
-    if(!(g > 0)){ alert("Потрібне число."); return; }
-    var en = entry();
-    if(!en.snacks) en.snacks = [];
-    en.snacks.push({ n:FR[i].n, kcal:FR[i].kcal, p:FR[i].p, f:FR[i].f, c:FR[i].c, g:g });
-    save(); renderMenu();
-  }
 
   function mnGenerate(){
     if(mnBusy) return;
-    if(!FR.length){ alert("Спершу наповни холодильник."); return; }
+    if(!FR.length){ toast("Спершу наповни холодильник"); return; }
     var prev = MENU[state.selectedDate];
     mnBusy = true; renderMenu();
 
@@ -5833,7 +5951,7 @@
       var en = entry(); en.meals = {};        // нове меню — відмітки скидаються
       save(); mnSave();
     }).catch(function(err){
-      alert("Не вийшло скласти меню: " + err.message);
+      toast("Не вийшло скласти меню: " + err.message);
     }).then(function(){
       mnBusy = false; renderMenu();
     });
@@ -5954,6 +6072,7 @@
       return '<span class="fd-ph"><img src="' + p.thumb + '" alt=""><button type="button" data-aphx="' + i + '" aria-label="Прибрати фото">✕</button></span>';
     }).join("") + (aiImgs.length && aiImgs.length < FD_MAXPH ? '<button class="fd-ph add" type="button" data-aphadd="1"><b>+</b>' + aiImgs.length + '/' + FD_MAXPH + '</button>' : '');
     aiTa.placeholder = aiImgs.length ? "Що на фото й скільки? Можна без тексту" : "Що зʼїв, або питай…";
+    if(typeof aiSendBtn !== "undefined" && aiSendBtn) aiSendBtn.disabled = !aiTa.value.trim() && !aiImgs.length;
   }
   function aiFoodSend(text){
     var imgs = aiImgs.slice(); aiImgs = []; aiPhPaint();
@@ -6139,7 +6258,7 @@
   aiTa.addEventListener("input", function(){
     aiTa.style.height = "auto";
     aiTa.style.height = Math.min(120, aiTa.scrollHeight) + "px";
-    aiSendBtn.disabled = !aiTa.value.trim();
+    aiSendBtn.disabled = !aiTa.value.trim() && !aiImgs.length;
   });
   aiTa.addEventListener("keydown", function(e){
     if(e.key === "Enter" && (e.metaKey || e.ctrlKey)){ e.preventDefault(); aiSend(aiTa.value); }
@@ -6171,6 +6290,46 @@
   // щоденник оновлюється пушем у репо — підтягуємо, коли повернувся в застосунок
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible"){ foodLoad(); hfixLoad(); } });
   tmrRestore();
+
+  // Автооновлення (як checkUpdate у audi/): збірки й version.json тут немає, тож
+  // версія — це відбиток усіх вбудованих <style>/<script> сторінки. Свіжий HTML з
+  // сервера дає інший відбиток → оновлюємось, коли людина нічого не вводить.
+  function upSig(doc){
+    var t = ""; doc.querySelectorAll("style, script:not([src])").forEach(function(e){ t += e.textContent; });
+    var h = 5381; for(var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return String(h >>> 0);
+  }
+  var UP_RUN = upSig(document), upPend = null, upLast = 0;
+  function upBusy(){
+    var a = document.activeElement;
+    if(T.on || fdBusy || aiBusy || fdImgs.length || aiImgs.length) return true;
+    if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return true;
+    if(document.body.classList.contains("rlock") || document.querySelector('[aria-hidden="false"], .rs.open, #modal.open')) return true;
+    var f = document.getElementById("fdIn");
+    return !!((f && f.value.trim()) || aiTa.value.trim());
+  }
+  function upApply(){
+    if(!upPend || document.visibilityState !== "visible" || upBusy()) return;
+    try{ if(sessionStorage.getItem("upTried") === upPend) return; sessionStorage.setItem("upTried", upPend); }catch(e){}
+    var go = function(){ location.replace(location.pathname + "?v=" + upPend + location.hash); };
+    if(window.caches && caches.keys) caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }).then(go, go);
+    else go();
+  }
+  function checkUpdate(){
+    if(!window.fetch || !window.DOMParser || location.protocol === "file:") return;
+    if(Date.now() - upLast < 30000){ upApply(); return; }
+    upLast = Date.now();
+    fetch(location.pathname, { cache:"reload" }).then(function(r){ return r.ok ? r.text() : null; }).then(function(t){
+      if(!t) return;
+      var v = upSig(new DOMParser().parseFromString(t, "text/html"));
+      if(v !== UP_RUN){ upPend = v; upApply(); }
+    }).catch(function(){ /* офлайн — наступного разу */ });
+  }
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") checkUpdate(); });
+  // закрив аркуш чи вийшов з поля — можна застосувати відкладене оновлення
+  document.addEventListener("focusout", function(){ setTimeout(upApply, 800); });
+  document.addEventListener("click", function(){ if(upPend) setTimeout(upApply, 800); });
+  setTimeout(checkUpdate, 3000);
 })();
 </script>
 </body>
