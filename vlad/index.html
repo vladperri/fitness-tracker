@@ -1572,6 +1572,28 @@
   .sk-e.big{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin:6px 0}
   .sk-btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;margin-top:12px;border-radius:999px;border:1px solid var(--line2);background:#212121;color:var(--ink);font:inherit;font-size:16px}
   .sk-btn svg{width:18px;height:18px}
+  /* ── Етап 4: таймер і превʼю ─────────────────────────────── */
+  .tmr-x,.tmr-min{width:44px;height:44px;background:#212121;border-color:var(--line2)}
+  .tmr-prog{height:4px}
+  .tmr-prog i,.tmr-prog > *{background:var(--accent)}
+  .tmr-count{font-weight:400;font-size:13px}
+  .tmr-phase{font-weight:500;letter-spacing:.06em;font-size:13px}
+  .tmr-name{font-weight:400;font-size:28px;letter-spacing:-.025em}
+  .tmr-meta{font-weight:400;font-size:17px;color:var(--ink2)}
+  .tmr-time{font-weight:300;font-size:40px;letter-spacing:-.03em}
+  .tmr-tile{border:1px solid var(--line2)}
+  .tmr-btn{min-height:56px;border-radius:999px;font-size:17px;font-weight:500;background:#212121;border-color:var(--line2);color:var(--ink)}
+  .tmr-go-n{font-weight:300;color:var(--ink)}
+  .tmr-mini-time{font-weight:400}
+  .sheet-title{font-weight:400;letter-spacing:-.02em}
+  .start-btn{border-radius:999px;min-height:56px;font-size:17px;font-weight:500}
+  .te{z-index:2100}
+  .te-s{top:auto;padding-top:8px}
+  .te-s h3{font-size:24px;font-weight:400;margin:14px 0 8px}
+  .te-s p{font-size:15px;color:var(--ink2);line-height:1.45;margin:0 0 16px}
+  .te-s .lg-bs{width:100%;height:56px}
+  .te-b{width:100%;height:56px;margin-top:10px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--ink);font:inherit;font-size:17px}
+  .te-l{display:block;margin:14px auto 4px;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body data-view="home">
@@ -3056,7 +3078,35 @@
     document.addEventListener("mouseup",   end);
   })();
 
-  $("tmrX").addEventListener("click", tmrStop);
+  // ✕ посеред тренування — не обрив, а питання: відмітити зроблене чи ні.
+  function tmrAskEnd(){
+    if(!T.on || T.i >= T.ph.length - 1){ tmrStop(); return; }
+    var p = T.ph[T.i] || {}, done = Math.max(0, p.ei || 0), mins = Math.round((T.elapsed || 0) / 60);
+    var w = ROTATION[T.wIdx], marked = (state.entries[todayStr()] || {}).wIdx === T.wIdx;
+    var wasPaused = T.paused; if(!wasPaused) tmrTogglePause();
+    var el = document.getElementById("tmrEnd");
+    if(!el){ el = document.createElement("div"); el.id = "tmrEnd"; el.className = "rs te"; document.body.appendChild(el); }
+    el.innerHTML = '<div class="rs-bg" data-te="go"></div><div class="rs-s te-s" role="dialog" aria-label="Завершити тренування"><div class="grabber"></div>'
+      + '<h3>Завершити тренування?</h3><p>Зроблено ' + done + ' з ' + T.nEx + ' вправ за ' + mins + ' хв. Журнал збережу'
+      + (w && !marked ? ', а ' + esc(w.title) + ' відмічу виконаним, лише якщо скажеш.' : '.') + '</p>'
+      + (w && !marked ? '<button class="lg-bs" type="button" data-te="mark">Завершити й відмітити ' + esc(w.title) + '</button>' : '')
+      + '<button class="te-b" type="button" data-te="stop">Завершити' + (w && !marked ? ' без відмітки' : '') + '</button>'
+      + '<button class="te-l" type="button" data-te="go">Продовжити тренування</button></div>';
+    el.onclick = function(e){
+      var b = e.target.closest("[data-te]"); if(!b) return;
+      var k = b.dataset.te, wi = T.wIdx;
+      el.classList.remove("open");
+      if(k === "go"){ if(!wasPaused && T.paused) tmrTogglePause(); return; }
+      tmrStop();
+      if(k === "mark" && wi != null){
+        var keep = state.selectedDate; state.selectedDate = todayStr();
+        if(entry().wIdx !== wi) toggleDone(wi);
+        state.selectedDate = keep; save(); renderAll();
+      }
+    };
+    el.classList.add("open");
+  }
+  $("tmrX").addEventListener("click", tmrAskEnd);
   $("tmrSkip").addEventListener("click", function(){ if(T.on) tmrNext(false); else tmrStop(); });
   $("tmrPlus").addEventListener("click", function(){ if(T.on && !phOpen(T.ph[T.i])){ T.left += 15; T.ph[T.i].dur += 15; T.total += 15; tmrPaint(); } });
   $("tmrPause").addEventListener("click", function(){
