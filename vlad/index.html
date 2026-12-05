@@ -1461,6 +1461,48 @@
   .ai-ta:focus{border-color:#555}
   .ai-send{width:48px;height:48px;background:var(--green);color:#000}
   .ai-note{font-size:12px}
+  /* ── Етап 4: профіль ─────────────────────────────────────── */
+  .pr-me{background:none;padding:4px 0 8px;border:0}
+  .pr-av{background:var(--green);font-weight:400;font-size:22px}
+  .pr-me-t b{font-size:20px;font-weight:500}
+  .pr-me-t span{font-size:13px;font-weight:400;display:flex;align-items:center;gap:6px}
+  .pr-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+  .pr-dot.off{background:#666}
+  .pr-goal{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px;margin-bottom:var(--gap)}
+  .pr-goal-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .pr-goal-h b{font-size:16px;font-weight:400}
+  .pr-goal-h span{font-size:13px;color:var(--muted)}
+  .pr-goal-n{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+  .pr-goal-n b{font-size:44px;font-weight:400;letter-spacing:-.03em;line-height:1}
+  .pr-goal-n span{font-size:18px;color:var(--muted)}
+  .pr-goal-n i{margin-left:auto;font-style:normal;font-size:15px;color:var(--ink2)}
+  .pr-goal .fd-bar{margin-top:12px}
+  .pr-goal-s{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.4}
+  .pr-wbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;margin-top:16px;border:0;border-radius:999px;background:var(--green);color:#000;font:inherit;font-size:17px}
+  .pr-wbtn svg{width:18px;height:18px}
+  .pr-lbl{font-size:13px;color:var(--muted);margin:18px 4px 8px}
+  .pr-card{border:1px solid var(--line);border-radius:24px;padding:4px 16px}
+  .pr-row{min-height:64px;color:var(--ink)}
+  .pr-row .ic{border-radius:12px;background:#262626}
+  .pr-row .tx b{font-size:16px;font-weight:400}
+  .pr-row .tx span{font-size:13px;font-weight:400;white-space:normal}
+  .pr-row .val{flex:none;font-size:16px;font-variant-numeric:tabular-nums}
+  .pr-row .ch{display:grid}
+  .pr-row .ch svg{width:18px;height:18px}
+  .pf-st{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 18px;border-radius:20px;background:#212121;border:1px solid var(--line2)}
+  .pf-st span{flex:1;font-size:16px}
+  .pf-st b{min-width:84px;text-align:center;font-size:26px;font-weight:400;color:var(--accent);font-variant-numeric:tabular-nums}
+  .pf-st button{width:44px;height:44px;border-radius:50%;border:0;background:#333;color:var(--ink);display:grid;place-items:center}
+  .pf-st button svg{width:18px;height:18px}
+  .pf-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .pf-2 div{padding:14px 16px;border-radius:18px;background:#212121;border:1px solid var(--line2)}
+  .pf-2 span{display:block;font-size:13px;color:var(--muted)}
+  .pf-2 b{display:block;font-size:26px;font-weight:400;margin-top:4px}
+  .pf-ok{width:100%;margin-top:18px}
+  .pf-s{top:auto;max-height:calc(100% - 48px)}
+  .rs-s.lg-s{top:auto;max-height:calc(100% - 48px)}
+  .pg-hd-t b,.fr-hd-t b{font-weight:400;letter-spacing:-.03em}
+  .pg-hd-t span,.fr-hd-t span{font-weight:400;font-size:14px}
 </style>
 </head>
 <body data-view="home">
@@ -3635,6 +3677,7 @@
 
   function goal(){
     var g = state.goal || {};
+    if(state.goalSwing != null) GOAL_SWING = state.goalSwing;   // різниця залу — з налаштувань профілю
     // 2 400 — стара норма за замовчуванням. Вона могла лягти в збережені налаштування,
     // коли в діалозі міняли лише білок, тож вважаємо її «не задано».
     var base = (g.kcal && g.kcal !== GOAL_OLD) ? g.kcal : GOAL_BASE;
@@ -4309,6 +4352,7 @@
 
   // ── профіль ───────────────────────────────────────────────────
   var PR_IC = {
+    bmr: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="3"/><path d="M9 9h6M12 4v2"/></svg>',
     log: '<svg viewBox="0 0 24 24"><path d="M7 4h8l4 4v12H7zM15 4v4h4M10 12h6M10 16h6"/></svg>',
     goal:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>',
     prot:'<svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>',
@@ -4351,84 +4395,161 @@
 
   function renderProfile(){
     var box = document.getElementById("prBody");
-    var g = goal(), mail = fbUser ? (fbUser.email || "") : "";
-    var h = '';
+    var g = goal(), name = fbUser ? ((fbUser.displayName || "").split(" ")[0] || "Влад") : "Влад";
+    var nf = function(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+    var CH = '<div class="ch">' + CHEV_S + '</div>';
+    var row = function(id, ic, b, sub, val, cls){
+      return '<button class="pr-row' + (cls || "") + '" id="' + id + '" type="button"><div class="ic">' + ic + '</div>'
+        + '<div class="tx"><b>' + b + '</b><span' + (id === "prTest" ? ' id="prTestT"' : id === "prLog" ? ' id="prLogT"' : '') + '>' + sub + '</span></div>'
+        + (val != null ? '<div class="val">' + val + '</div>' : '') + CH + '</button>';
+    };
+    var h = '<div class="pr-me"><div class="pr-av">' + esc(name[0].toUpperCase()) + '</div>'
+      + '<div class="pr-me-t"><b>' + esc(name) + '</b><span><i class="pr-dot' + (fbUser ? "" : " off") + '"></i>'
+      + (fbUser ? "синхронізовано з Google" : "дані лише на цьому пристрої") + '</span></div></div>';
 
-    if(fbUser){
-      h += '<div class="pr-me"><div class="pr-av">'
-         + esc((mail[0] || "В").toUpperCase()) + '</div>'
-         + '<div class="pr-me-t"><b>Синхронізовано</b><span>' + esc(mail) + '</span></div></div>';
+    // Ціль за вагою — з записів «Вага зранку» (state.weights). Чисел у коді немає: репо публічне.
+    var W = wList(), last = W.length ? W[W.length - 1] : null, wg = state.wGoal;
+    h += '<div class="pr-goal"><div class="pr-goal-h"><b>Ціль</b><span>'
+      + (W.length ? "з " + wFmt(W[0].kg) + " кг · старт " + wDay(W[0].d) : "вага ще не записана") + '</span></div>';
+    if(last){
+      var start = W[0].kg, diff = last.kg - start;
+      h += '<div class="pr-goal-n"><b>' + wFmt(last.kg) + '</b>' + (wg ? '<span>→ ' + wFmt(wg) + ' кг</span>' : '<span>кг</span>')
+        + '<i>' + (diff <= 0 ? "−" : "+") + wFmt(Math.abs(diff)) + ' кг</i></div>';
+      if(wg && start !== wg){
+        var pc = Math.max(0, Math.min(100, (start - last.kg) / (start - wg) * 100)), left = last.kg - wg;
+        var pace = wPace(W), eta = (pace > 0 && left > 0) ? Math.ceil(left / pace) : 0;
+        h += '<div class="fd-bar"><i style="width:' + pc.toFixed(0) + '%"></i></div>'
+          + '<div class="pr-goal-s">' + (left > 0 ? "ще " + wFmt(left) + " кг" + (eta ? " · у цьому темпі ≈ " + eta + " " + (eta === 1 ? "тиждень" : eta < 5 ? "тижні" : "тижнів") : "")
+                                                    : "ціль досягнута") + '</div>';
+      }
     } else {
-      h += '<div class="pr-me"><div class="pr-av">В</div>'
-         + '<div class="pr-me-t"><b>Без синхронізації</b>'
-         + '<span>дані лише на цьому пристрої</span></div></div>'
-         + '<div class="pr-card"><button class="pr-row" id="prIn" type="button">'
-         + '<div class="ic">' + PR_IC.out + '</div>'
-         + '<div class="tx"><b>Увійти через Google</b><span>щоб дані жили в хмарі</span></div>'
-         + '<div class="ch">›</div></button></div>';
+      h += '<div class="pr-goal-s">Записуй вагу зранку — тут зʼявиться шлях до цілі, а в статистиці графік.</div>';
     }
+    h += '<button class="pr-wbtn" id="prW" type="button">' + R_PLUS + 'Записати вагу</button></div>';
 
-    h += '<div class="pr-card">'
-      + '<button class="pr-row" id="prGoal" type="button"><div class="ic">' + PR_IC.goal + '</div>'
-      + '<div class="tx"><b>Норма калорій</b><span>' + g.base + ' ккал · ±' + GOAL_SWING
-      + ' залежно від дня</span></div><div class="ch">›</div></button>'
-      + '<button class="pr-row" id="prProt" type="button"><div class="ic">' + PR_IC.prot + '</div>'
-      + '<div class="tx"><b>Норма білка</b><span>' + g.p + ' г на день</span></div>'
-      + '<div class="ch">›</div></button>'
+    h += '<div class="pr-lbl">Норми</div><div class="pr-card">'
+      + row("prGoal", PR_IC.goal, "Калорії", "день залу / відпочинок", nf(g.base + GOAL_SWING) + " / " + nf(g.base - GOAL_SWING))
+      + row("prProt", PR_IC.prot, "Білок", "г на день", g.p)
+      + row("prBmr", PR_IC.bmr, "Базовий обмін", "InBody, жов 2026 · з нього «спалено»", nf(BMR))
       + '</div>';
 
     if(fbUser){
-      h += '<div class="pr-card">'
-        + '<button class="pr-row" id="prTest" type="button"><div class="ic">' + PR_IC.watch + '</div>'
-        + '<div class="tx"><b>Перевірити шорткат</b><span id="prTestT">' + esc(prTestLine()) + '</span></div>'
-        + '<div class="ch">›</div></button>'
-        + '<button class="pr-row" id="prLog" type="button"><div class="ic">' + PR_IC.log + '</div>'
-        + '<div class="tx"><b>Лог запису їжі</b><span id="prLogT">скопіювати для Claude · ' + FD_LOG_DAYS + ' днів</span></div>'
-        + '<div class="ch">›</div></button></div>';
+      h += '<div class="pr-lbl">Apple Watch</div><div class="pr-card">'
+        + row("prTest", PR_IC.watch, "Перевірити шорткат", esc(prTestLine()))
+        + row("prPull", PR_IC.reset, "Підтягнути дані зараз", "перечитати день із годинника")
+        + '</div><div class="pr-lbl">Для Claude</div><div class="pr-card">'
+        + row("prLog", PR_IC.log, "Лог запису їжі", "скопіювати за " + FD_LOG_DAYS + " днів — Claude перевірить Haiku")
+        + '</div>';
     }
-
-    h += '<div class="pr-card">'
-      + '<button class="pr-row danger" id="prReset" type="button"><div class="ic">' + PR_IC.reset + '</div>'
-      + '<div class="tx"><b>Скинути цей день</b><span>' + state.selectedDate + '</span></div>'
-      + '<div class="ch">›</div></button>';
-    if(fbUser){
-      h += '<button class="pr-row" id="prOut" type="button"><div class="ic">' + PR_IC.out + '</div>'
-        + '<div class="tx"><b>Вийти</b><span>дані лишаться на пристрої</span></div>'
-        + '<div class="ch">›</div></button>';
-    }
+    h += '<div class="pr-lbl">Цей пристрій</div><div class="pr-card">';
+    if(!fbUser) h += row("prIn", PR_IC.out, "Увійти через Google", "щоб дані жили в хмарі");
+    h += row("prReset", PR_IC.reset, "Скинути день", "очистить " + state.selectedDate + ": тренування, меню, записане тут", null, " danger");
+    if(fbUser) h += row("prOut", PR_IC.out, "Вийти", "дані лишаться на пристрої");
     h += '</div>';
-
-    h += '<div class="pg-empty">Зберігається на пристрої · синхронізується з хмарою після входу.</div>';
     box.innerHTML = h;
 
     var bind = function(id, fn){ var el = document.getElementById(id); if(el) el.onclick = fn; };
-    bind("prIn", function(){
-      if(fbAuth) fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-    });
+    bind("prIn", function(){ if(fbAuth) fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); });
     bind("prOut", function(){ if(fbAuth) fbAuth.signOut(); });
     bind("prReset", function(){ resetDay(); renderProfile(); });
     bind("prTest", wTest);
     bind("prLog", fdLogCopy);
+    bind("prPull", function(){ hwRefresh(); toast("Перечитую дані з годинника"); });
+    bind("prW", wSheet);
+    bind("prGoal", normSheet);
+    bind("prProt", protSheet);
+    bind("prBmr", function(){ toast("Базовий обмін — з InBody, змінюється з новим заміром"); });
     if(fbUser && fbDb && prTest === undefined){
       fbDb.collection("workouts").doc("test").get().then(function(s){
         prTest = s.exists ? s.data() : null;
         var el = document.getElementById("prTestT"); if(el) el.textContent = prTestLine();
       }).catch(function(){});
     }
-    bind("prGoal", function(){
-      var v = prompt("Базова норма калорій на день", String(goal().base));
-      if(v == null) return;
-      var n = parseInt(v, 10);
-      if(!(n >= 1200 && n <= 5000)){ alert("Введи число від 1200 до 5000."); return; }
-      state.goal = state.goal || {}; state.goal.kcal = n; save(); renderMenu(); renderProfile();
+  }
+
+  // ── вага зранку ──────────────────────────────────────────────
+  function wList(){
+    var o = state.weights || {};
+    return Object.keys(o).sort().map(function(d){ return { d:d, kg:+o[d] }; }).filter(function(x){ return x.kg > 0; });
+  }
+  function wFmt(v){ return (Math.round(v * 10) / 10).toFixed(1).replace(".", ","); }
+  function wDay(d){ var x = parseD(d); return x.getDate() + " " + mNames[x.getMonth()]; }
+  // Темп, кг на тиждень: різниця за останні ≤28 днів записів; менше двох тижнів даних — не рахуємо.
+  function wPace(W){
+    var last = W[W.length - 1], from = null;
+    for(var i = 0; i < W.length; i++){ if((parseD(last.d) - parseD(W[i].d)) / 864e5 <= 28){ from = W[i]; break; } }
+    if(!from) return 0;
+    var days = (parseD(last.d) - parseD(from.d)) / 864e5;
+    return days >= 14 ? (from.kg - last.kg) / days * 7 : 0;
+  }
+
+  // Один аркуш на всі налаштування профілю.
+  var pfEl = null;
+  function pfSheet(title, sub, body, onOk, okLabel){
+    if(!pfEl){ pfEl = document.createElement("div"); pfEl.className = "rs"; pfEl.id = "pfSheet"; document.body.appendChild(pfEl); }
+    pfEl.innerHTML = '<div class="rs-bg" data-px="1"></div><div class="rs-s pf-s" role="dialog" aria-label="' + esc(title) + '"><div class="grabber"></div>'
+      + '<div class="rs-hd"><div><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>'
+      + '<button class="rs-x" type="button" data-px="1" aria-label="Закрити">✕</button></div>' + body
+      + '<button class="lg-bs pf-ok" type="button" data-pok="1">' + (okLabel || "Зберегти") + '</button></div>';
+    pfEl.onclick = function(e){
+      var b = e.target.closest("[data-px],[data-pok]"); if(!b) return;
+      if(b.dataset.pok && onOk() === false) return;
+      pfEl.classList.remove("open"); document.body.classList.remove("rlock");
+    };
+    pfEl.classList.add("open"); document.body.classList.add("rlock");
+    return pfEl;
+  }
+  function pfStep(id, label, val, fmt){
+    return '<div class="pf-st"><span>' + label + '</span><button type="button" data-st="' + id + '" data-d="-1" aria-label="Менше">' + R_MIN + '</button>'
+      + '<b id="' + id + '">' + fmt(val) + '</b><button type="button" data-st="' + id + '" data-d="1" aria-label="Більше">' + R_PLUS + '</button></div>';
+  }
+  function normSheet(){
+    var g = goal(), base = g.base, sw = GOAL_SWING;
+    var nf = function(v){ return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+    var el = pfSheet("Норма калорій", "", pfStep("nsB", "База", base, nf) + pfStep("nsS", "Різниця залу", sw, function(v){ return "±" + v; })
+      + '<div class="pf-2"><div><span>День залу</span><b id="nsT"></b></div><div><span>Відпочинок</span><b id="nsR"></b></div></div>'
+      + '<div class="lg-note">Крок ±50 ккал. Відпочинок не нижче базового обміну ' + nf(BMR) + '.</div>',
+      function(){ state.goal = state.goal || {}; state.goal.kcal = base; state.goalSwing = sw; GOAL_SWING = sw; save(); renderMenu(); renderProfile(); toast("Норму збережено"); });
+    var paint = function(){
+      document.getElementById("nsB").textContent = nf(base); document.getElementById("nsS").textContent = "±" + sw;
+      document.getElementById("nsT").textContent = nf(base + sw); document.getElementById("nsR").textContent = nf(base - sw);
+    };
+    paint();
+    el.querySelectorAll("[data-st]").forEach(function(b){
+      b.onclick = function(){
+        var d = +b.dataset.d * 50;
+        if(b.dataset.st === "nsB") base = Math.max(BMR + sw, Math.min(5000, base + d));
+        else sw = Math.max(0, Math.min(600, Math.min(base - BMR, sw + d)));
+        paint();
+      };
     });
-    bind("prProt", function(){
-      var v = prompt("Норма білка, г на день", String(goal().p));
-      if(v == null) return;
-      var n = parseInt(v, 10);
-      if(!(n >= 60 && n <= 400)){ alert("Введи число від 60 до 400."); return; }
-      state.goal = state.goal || {}; state.goal.p = n; save(); renderMenu(); renderProfile();
+  }
+  function protSheet(){
+    var p = goal().p;
+    var el = pfSheet("Норма білка", "г на день", pfStep("psP", "Білок", p, String) + '<div class="lg-note">Крок 5 г.</div>',
+      function(){ state.goal = state.goal || {}; state.goal.p = p; save(); renderMenu(); renderProfile(); toast("Норму збережено"); });
+    el.querySelectorAll("[data-st]").forEach(function(b){
+      b.onclick = function(){ p = Math.max(60, Math.min(400, p + +b.dataset.d * 5)); document.getElementById("psP").textContent = p; };
     });
+  }
+  function wSheet(){
+    var W = wList(), today = todayStr(), prev = W.filter(function(x){ return x.d < today; }).pop();
+    var cur = (state.weights || {})[today];
+    var sub = dNames[new Date().getDay()].toLowerCase() + ", " + wDay(today) + (prev ? " · " + (prev.d === fmt(addDays(new Date(), -1)) ? "вчора " : wDay(prev.d) + " ") + wFmt(prev.kg) : "");
+    pfSheet("Вага зранку", sub,
+      '<label class="lg-f"><span>Кг</span><input id="wKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" value="' + (cur ? cur : prev ? prev.kg : "") + '"></label>'
+      + '<label class="lg-f"><span>Ціль, кг</span><input id="wGoal" type="number" inputmode="decimal" step="0.5" min="30" max="300" value="' + (state.wGoal || "") + '" placeholder="не задано"></label>'
+      + '<div class="lg-note">Зважуйся зранку до їжі — так тренд рівніший. Пишеться в статистику й у ціль.</div>',
+      function(){
+        var v = parseFloat(String(document.getElementById("wKg").value).replace(",", "."));
+        if(!(v >= 30 && v <= 300)){ toast("Введи вагу від 30 до 300 кг"); return false; }
+        var gv = parseFloat(String(document.getElementById("wGoal").value).replace(",", "."));
+        state.weights = state.weights || {}; state.weights[today] = Math.round(v * 10) / 10;
+        if(gv >= 30 && gv <= 300) state.wGoal = Math.round(gv * 10) / 10;
+        save(); renderProfile(); if(curView === "stats") renderStats();
+        toast("Записав " + wFmt(v) + " кг");
+      }, "Записати");
+    setTimeout(function(){ var i = document.getElementById("wKg"); if(i){ i.focus(); i.select(); } }, 200);
   }
 
   // Холодильник — розділ, як і решта: відкриваємо через той самий маршрут.
