@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     /* Фон, картки й сірі — з RevoFit: справжній чорний дає межу,
@@ -1189,6 +1189,40 @@
     .ai-log,.ai-ft{max-width:none}
   }
 
+
+  /* ══ Тема Eleven (редизайн 05.12, канва «Головна Eleven — усі стани») ══
+     Чорний / #191919, Inter Tight, шавлієвий зелений градієнт — ОДНА головна
+     дія на екран; пісок #E3C27A — обране, теги, смужка калорій, білок;
+     #E8A58C — перебір норми. Блок навмисно в кінці стилів: перекриває старі
+     токени RevoFit, не переписуючи 1 100 рядків. */
+  :root{
+    --accent:#E3C27A; --accent-dim:rgba(227,194,122,.14); --accent-deep:#C9A85F;
+    --ok:#91AA8C; --warn:#E8A58C; --rest:#A3A3A3;
+    --card:#191919; --card2:#212121; --raised:#2A2A2A;
+    --line:#262626; --line2:#333333;
+    --ink2:#C8C8C8; --muted:#A3A3A3;
+    --green:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(230,244,226,.55) 46%,rgba(255,255,255,0) 60%),linear-gradient(180deg,#9DB597 0%,#7A9F66 45%,#566D41 100%);
+  }
+  html{background:radial-gradient(120% 46vh at 70% 0%,rgba(145,170,140,.20) 0%,rgba(145,170,140,.05) 45%,rgba(145,170,140,0) 75%) no-repeat,#000}
+  body{font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-synthesis:none}
+  h1,h2,h3,h4{font-weight:500}
+  /* Головні дії — зелений градієнт із чорним текстом */
+  .hero-go,.start-btn,.tmr-btn.main,.hero-lv-p,.tmr-mini-btn,.hw-sync-b,.auth-btn,.ai-send,.ai-ok,.fd-ib.go,
+  .mn-btn.main,.fx-ok,.fr-ask-b button.ok,.fr-one-b button.ok{background:var(--green);color:#000;border-color:transparent}
+  .ai-msg.me{background:#F2F2F2;color:#000}
+  /* Нижнє меню: активний розділ — біла кулька */
+  .nav{background:#212121;border:1px solid #2A2A2A}
+  .nav-b.on{background:#fff;color:#000}
+  .nav-ai{color:#000;background:var(--green)}
+  /* Картки: суцільний #191919 з тонким обведенням замість прозорого шару */
+  .hero,.st-card,.st-tile,.pr-card,.mn-meal,.fd-log,.fr-item,.fr-ask,.fr-sync{border:1px solid var(--line)}
+  .hero{border-radius:28px}
+  /* Великі числа й заголовки — легкі, як у референсі */
+  .hero-t b,.date .day,.fd-n b,.sheet-title,.st-tile b,.tmr-time,.hero-lv-time,.tmr-go-n{font-weight:400;letter-spacing:-.025em}
+  .wk-name,.ex-name{font-weight:500}
+  .hero-eye,.sec-title,.wk-badge{letter-spacing:.04em}
+  /* Тексти й поля — не менше 16 px, інакше iPhone збільшує екран */
+  input,textarea,select{font-size:16px}
 </style>
 </head>
 <body data-view="home">
