@@ -385,13 +385,26 @@
     if (!list.length) { box.innerHTML = '<p class="empty">' + (S.filter === 'all' ? (viewer() ? 'Записів ще немає.' : 'Записів ще немає. Натисніть «+», щоб додати.') : 'Записів такого типу немає.') + '</p>'; return; }
     box.innerHTML = list.map(function (r) { return recCard(r, { preview: !signedIn() }); }).join('');
   }
+  // «Разом» у кожному записі з рядками: сума з документа, а якщо її немає — сума рядків.
+  // Рядки без суми (лише «8 200 грн/л» чи без ціни) не вгадуємо: пишемо, скільки їх.
+  function totalRow(r) {
+    var its = Array.isArray(r.items) ? r.items : [];
+    if (isNum(r.total)) return '<li class="item-total"><span>Разом</span><span>' + esc(money(r.total)) + '</span></li>';
+    if (!its.length) return '';
+    var sum = 0, priced = 0;
+    its.forEach(function (it) { if (it && typeof it === 'object' && isNum(it.p)) { sum += it.p; priced++; } });
+    var miss = its.length - priced;
+    if (!priced) return '<li class="item-total"><span>Разом</span><span class="item-total-na">сума не вказана</span></li>';
+    var label = miss ? 'Разом<span class="item-total-note">' + miss + ' ' + plural(miss, 'рядок', 'рядки', 'рядків') + ' без суми</span>' : 'Разом';
+    return '<li class="item-total"><span>' + label + '</span><span>' + (miss ? 'від ' : '') + esc(money(sum)) + '</span></li>';
+  }
   // o.badge — мітка в перегляді посилання («Новий» / «Оновить наявний»); o.preview — без кнопок
   function recCard(r, o) {
     o = o || {};
     var tags = types(r).map(function (t) { return '<span class="tag ' + esc(t) + '">' + esc(TYPE[t] || t) + '</span>'; }).join('');
     if (o.badge) tags += '<span class="tag badge">' + esc(o.badge) + '</span>';
     var rows = (Array.isArray(r.items) ? r.items : []).map(itemRow).join('');
-    if (isNum(r.total)) rows += '<li class="item-total"><span>Разом</span><span>' + esc(money(r.total)) + '</span></li>';
+    rows += totalRow(r);
     return '<article class="rec">' +
       '<div class="rec-headline"><div class="rec-meta"><span class="rec-date">' + esc(fd(r.date)) + '</span><span class="rec-km">' + (isNum(r.km) ? esc(km(r.km)) : 'пробіг не записано') + '</span><span class="tags">' + tags + '</span></div>' +
       '<h3 class="rec-title">' + esc(r.title) + '</h3></div>' +
