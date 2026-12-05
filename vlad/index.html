@@ -1623,6 +1623,9 @@
   .cal-day.today.done .tdot{opacity:1}
   .cal-day.sel .tdot{background:#000}
   .cal-day.today:not(.sel) .num{color:var(--accent)}
+  /* Каруселька рецептів: старт з тим самим відступом, що й решта картки (18px).
+     scroll-padding — бо scroll-snap інакше притискає першу картку до краю. */
+  .rc-car{margin:0 -18px;padding:0 18px 4px;scroll-padding-inline:18px}
 </style>
 </head>
 <body data-view="home">
