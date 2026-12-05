@@ -1371,6 +1371,70 @@
     opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .2s,transform .2s}
   .toast.on{opacity:1;transform:none;pointer-events:auto}
   .toast button{min-height:44px;padding:0 12px;border:0;background:none;color:#000;font:inherit;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  /* ── Етап 3: лог їжі й поле запису ─────────────────────────── */
+  .lg{background:#212121;border:1px solid #2A2A2A;border-radius:20px;padding:4px 16px 8px;margin-bottom:10px}
+  .lg-h{display:flex;justify-content:space-between;gap:10px;padding:12px 0 6px;font-size:13px;color:var(--muted)}
+  .lg-m{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .lg-h + .lg-m{border-top:0}
+  .lg-m div{flex:1;min-width:0}
+  .lg-m b{display:block;font-size:16px;font-weight:400}
+  .lg-m span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .lg-m i,.lg-rv b{font-style:normal;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:400}
+  .lg-m small,.lg-rv small{font-size:12px;color:var(--muted)}
+  .lg-sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 0 4px}
+  .lg-sh b{font-size:17px;font-weight:500}
+  .lg-sh span{font-size:12px;color:var(--muted);text-align:right}
+  .lg-sw{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  .lg-del{position:absolute;top:6px;bottom:6px;right:0;width:96px;border:0;border-radius:14px;background:var(--warn);color:#000;
+    font:inherit;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .lg-del svg{width:18px;height:18px}
+  .lg-r{position:relative;display:flex;align-items:center;gap:10px;padding:10px 0;background:#212121;transition:transform .2s}
+  .lg-sw.open .lg-r{transform:translateX(-104px)}
+  .lg-rt{flex:1;min-width:0}
+  .lg-rt b{display:block;font-size:15px;font-weight:400;line-height:1.3}
+  .lg-rt span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+  .lg-rv{text-align:right;flex:none}
+  .lg-rv span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+  .lg-ed{flex:none;width:44px;height:44px;margin-right:-8px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center}
+  .lg-ed svg{width:18px;height:18px}
+  .lg-tot{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#191919}
+  .lg-tot b{font-size:15px;font-weight:500}
+  .lg-tot span{font-size:13px;color:var(--ink2);text-align:right}
+  .lg-more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:8px 0 4px;border-radius:999px;
+    border:1px solid var(--line2);background:none;color:var(--ink);font:inherit;font-size:16px}
+  .lg-more span{color:var(--muted);margin-left:4px}
+  .lg-more i{display:grid;transform:rotate(90deg)}
+  .lg-more i.up{transform:rotate(-90deg)}
+  .lg-more svg{width:16px;height:16px}
+  .lg-s .rs-hd{margin-bottom:12px}
+  .lg-f{display:block;margin-top:12px}
+  .lg-f > span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .lg-f input{width:100%;height:52px;padding:0 16px;border-radius:16px;border:1px solid var(--line2);background:#212121;color:var(--ink);font:inherit;font-size:16px}
+  .lg-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .lg-seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:#212121;border:1px solid var(--line2);width:max-content;max-width:100%}
+  .lg-seg button{height:40px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--ink2);font:inherit;font-size:16px}
+  .lg-seg button.on{background:#fff;color:#000}
+  .lg-kb{margin-top:16px}
+  .lg-note{font-size:13px;color:var(--muted);line-height:1.45;margin-top:12px}
+  .lg-b{display:flex;gap:10px;margin-top:18px}
+  .lg-bd{display:flex;align-items:center;justify-content:center;gap:6px;height:52px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--warn);font:inherit;font-size:16px}
+  .lg-bd svg{width:18px;height:18px}
+  .lg-bs{flex:1;height:52px;border-radius:999px;border:0;background:var(--green);color:#000;font:inherit;font-size:17px}
+  .fd-in2{margin:12px 0 8px;border-radius:26px;background:#2A2A2A}
+  .fd-in2 .fd-in{margin:0;align-items:flex-end}
+  .fd-in2.has{padding-top:10px}
+  .fd-in textarea{flex:1;min-width:0;min-height:44px;resize:none;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;
+    line-height:22px;padding:11px 4px;outline:none;overflow-y:hidden}
+  .fd-in textarea::placeholder{color:var(--muted)}
+  .fd-phs{display:flex;gap:8px;overflow-x:auto;padding:4px 10px 4px;scrollbar-width:none}
+  .fd-phs::-webkit-scrollbar{display:none}
+  .fd-ph{position:relative;flex:none;width:64px;height:64px;border-radius:14px;overflow:visible}
+  .fd-ph img{width:64px;height:64px;border-radius:14px;object-fit:cover;display:block}
+  .fd-ph button{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;border:2px solid #2A2A2A;background:#F2F2F2;color:#000;font-size:12px;display:grid;place-items:center;padding:0}
+  .fd-ph button::before{content:"";position:absolute;inset:-8px}
+  .fd-ph.add{border:1px dashed #555;background:none;color:var(--ink2);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .fd-ph.add b{font-size:20px;font-weight:300;line-height:1}
+  .fd-in-m{font-size:13px;font-weight:400}
 </style>
 </head>
 <body data-view="home">
@@ -3595,7 +3659,25 @@
   // власника. UID у коді немає: він приходить із входу через Google, тож
   // без входу файл — просто шум.
   var FOOD = null, foodBusy = false;
-  function foodDay(d){ return (FOOD && FOOD.days && FOOD.days[d]) || null; }
+  function foodDay(d){
+    var raw = FOOD && FOOD.days && FOOD.days[d];
+    if(!raw) return null;
+    // Правки з застосунку (state.fdEdit) накладаються тут — усі, хто читає щоденник, бачать виправлене.
+    var E = (state.fdEdit || {})[d] || {}, seen = {}, items = [];
+    (raw.items || []).forEach(function(x){
+      var b = (x.at || "") + "|" + (x.n || ""); seen[b] = (seen[b] || 0) + 1;
+      var k = lgKey(x, seen[b] - 1), e = E[k];
+      if(e && e.del) return;
+      var y = Object.assign({}, x, { _k:k });
+      if(e){
+        var m = e.m != null ? e.m : 1;
+        ["kcal","p","f","c"].forEach(function(f){ y[f] = (x[f] || 0) * m; });
+        if(e.n) y.n = e.n; if(e.at != null) y.at = e.at; if(e.slot) y.slot = e.slot; y._m = m;
+      }
+      items.push(y);
+    });
+    return Object.assign({}, raw, { items:items });
+  }
 
   // Скільки спалено за день: активні з годинника + базовий обмін.
   // Базовий — з InBody (жовтень 2026), той самий, що в розрахунку норми.
@@ -3662,36 +3744,190 @@
     decEnc("food.enc").then(function(j){ FOOD = j; renderMenu(); })
       .catch(function(){}).then(function(){ foodBusy = false; });
   }
-  // Усе зʼїдене за день — одна картка й один вигляд рядка, звідки б запис не прийшов:
-  // зі щоденника чату (food.enc) чи записане тут (Haiku, довідник). Рядки — за часом.
-  // Різниця лише в ✕: записане тут можна прибрати, щоденник веде чат.
-  function foodLogHtml(fd, snacks){
-    var rows = [];
-    ((fd && fd.items) || []).forEach(function(x){
-      rows.push({ at:x.at || "", sub:x.t || "", n:x.n || "", kcal:x.kcal || 0, p:x.p || 0, del:-1 });
-    });
-    (snacks || []).forEach(function(s, i){
-      var tt = sumItems([s]);
-      rows.push({ at:s.at || "", sub:s.sub || (s.g + " " + (s.u || "г")), n:s.n || "", kcal:tt.kcal, p:tt.p, del:i });
-    });
-    if(!rows.length) return "";
-    // без часу — наприкінці; при однаковому часі лишається порядок запису
-    rows.forEach(function(r, i){ r.k = i; });
-    rows.sort(function(a, b){ return (a.at || "99") < (b.at || "99") ? -1 : (a.at || "99") > (b.at || "99") ? 1 : a.k - b.k; });
-    var r1 = function(v){ return String(Math.round(v)); };
-    // Порожнє місце під ✕ у рядках щоденника — щоб стовпчик ккал/Б стояв рівно.
-    var anyX = rows.some(function(r){ return r.del >= 0; });
-    return '<div class="fd-log"><div class="fd-log-h">Зʼїдено' + (fd && fd.upd ? '<span>чат · ' + esc(fd.upd) + '</span>' : '') + '</div>'
-      + rows.map(function(x){
-          var top = [x.at, x.sub].filter(Boolean).join(" · ");
-          return '<div class="fd-row"><div class="fd-row-t">' + (top ? '<i>' + esc(top) + '</i>' : '')
-            + '<b>' + esc(x.n) + '</b></div>'
-            + '<div class="fd-row-v"><b>' + r1(x.kcal) + ' ккал</b><span>Б ' + r1(x.p) + '</span></div>'
-            + (x.del >= 0 ? '<button class="fd-x" data-unsnack="' + x.del + '" aria-label="Прибрати">✕</button>'
-                          : anyX ? '<span class="fd-x0"></span>' : '')
-            + '</div>';
-        }).join("") + '</div>';
+  // ── лог їжі: прийоми, усі записи з КБЖВ, правка й видалення ────────
+  // Правити можна БУДЬ-ЯКИЙ запис. Записане тут — міняється на місці.
+  // Щоденник із чату (food.enc) застосунок не переписує: правки лягають у
+  // state.fdEdit[день][ключ] і накладаються при читанні (foodDay), тож підсумки,
+  // «далі», статистика бачать уже виправлене.
+  var LG_SLOTS = [["b","Сніданок"],["l","Обід"],["d","Вечеря"],["s","Перекуси"]];
+  var LG_T = { "сніданок":"b", "обід":"l", "вечеря":"d", "перекус":"s", "перекуси":"s" };
+  var lgOpen = false;
+  function lgKey(x, n){ return (x.at || "") + "|" + (x.n || "") + "|" + n; }
+  function lgSlot(r){
+    if(r.slot) return r.slot;
+    var t = LG_T[String(r.t || "").toLowerCase().trim()];
+    if(t) return t;
+    if(r.kcal <= 300) return "s";                       // ≤300 ккал — сам собою перекус
+    var h = parseInt(r.at, 10);
+    return isNaN(h) ? "s" : h < 11 ? "b" : h < 16 ? "l" : "d";
   }
+  function lgRows(d){
+    var rows = [], fd = foodDay(d), en = state.entries[d] || {};
+    ((fd && fd.items) || []).forEach(function(x){
+      rows.push({ id:"c:" + x._k, src:"chat", n:x.n || "", at:x.at || "", t:x.t, slot:x.slot,
+        q:x._m && x._m !== 1 ? "×" + String(x._m).replace(".", ",") : "", kcal:x.kcal || 0, p:x.p || 0, f:x.f || 0, c:x.c || 0 });
+    });
+    (en.snacks || []).forEach(function(s, i){
+      var tt = sumItems([s]);
+      rows.push({ id:"a:" + i, src:"app", n:s.n || "", at:s.at || "", slot:s.slot,
+        q:s.sub || (s.g + " " + (s.u || "г")), kcal:tt.kcal, p:tt.p, f:tt.f, c:tt.c });
+    });
+    rows.forEach(function(r, i){ r.k = i; r.s = lgSlot(r); });
+    rows.sort(function(a, b){ return (a.at || "99") < (b.at || "99") ? -1 : (a.at || "99") > (b.at || "99") ? 1 : a.k - b.k; });
+    return rows;
+  }
+  function lgSum(l){ return l.reduce(function(t, r){ return { kcal:t.kcal + r.kcal, p:t.p + r.p, f:t.f + r.f, c:t.c + r.c }; }, { kcal:0, p:0, f:0, c:0 }); }
+  var LG_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  var LG_BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  function foodLogHtml(fd){
+    var d = state.selectedDate, rows = lgRows(d);
+    if(!rows.length) return "";
+    var r0 = function(v){ return String(Math.round(v)); };
+    var h = '<div class="lg"><div class="lg-h"><span>Зʼїдено · ' + rows.length + ' ' + (rows.length === 1 ? "запис" : rows.length < 5 ? "записи" : "записів") + '</span>'
+      + '<span>' + (lgOpen ? "свайп ліворуч — видалити" : (fd && fd.upd ? "чат · " + esc(fd.upd) : "")) + '</span></div>';
+    LG_SLOTS.forEach(function(sl){
+      var l = rows.filter(function(r){ return r.s === sl[0]; });
+      if(!l.length) return;
+      var t = lgSum(l);
+      if(!lgOpen){
+        h += '<div class="lg-m"><div><b>' + sl[1] + '</b><span>' + esc(l.map(function(r){ return r.n; }).join(", ")) + '</span></div>'
+           + '<i>' + r0(t.kcal) + ' <small>ккал · Б ' + r0(t.p) + '</small></i></div>';
+        return;
+      }
+      h += '<div class="lg-sh"><b>' + sl[1] + '</b><span>' + r0(t.kcal) + ' ккал · Б ' + r0(t.p) + ' · Ж ' + r0(t.f) + ' · В ' + r0(t.c) + '</span></div>';
+      l.forEach(function(r){
+        var sub = [r.at, r.q, "Б " + r0(r.p), "Ж " + r0(r.f), "В " + r0(r.c)].filter(Boolean).join(" · ");
+        h += '<div class="lg-sw" data-row="' + esc(r.id) + '"><button class="lg-del" type="button" data-lgdel="' + esc(r.id) + '">' + LG_BIN + 'Видалити</button>'
+           + '<div class="lg-r"><div class="lg-rt"><b>' + esc(r.n) + '</b><span>' + esc(sub) + '</span></div>'
+           + '<div class="lg-rv"><b>' + r0(r.kcal) + ' <small>ккал</small></b><span>' + (r.src === "chat" ? "з чату" : "у застосунку") + '</span></div>'
+           + '<button class="lg-ed" type="button" data-lged="' + esc(r.id) + '" aria-label="Змінити">' + LG_PEN + '</button></div></div>';
+      });
+    });
+    if(lgOpen){
+      var T = lgSum(rows);
+      h += '<div class="lg-tot"><b>Разом</b><span>' + r0(T.kcal) + ' ккал · Б ' + r0(T.p) + ' · Ж ' + r0(T.f) + ' · В ' + r0(T.c) + '</span></div>';
+    }
+    h += '<button class="lg-more" type="button" data-lgmore="1">' + (lgOpen ? "Згорнути" : "Усі записи з КБЖВ<span>" + rows.length + "</span>")
+      + '<i class="' + (lgOpen ? "up" : "") + '">' + CHEV_S + '</i></button></div>';
+    return h;
+  }
+
+  // Видалення / відновлення одного запису. Повертає функцію «Скасувати».
+  function lgEdits(d){ state.fdEdit = state.fdEdit || {}; return state.fdEdit[d] = state.fdEdit[d] || {}; }
+  function lgDelete(id){
+    var d = state.selectedDate, undo;
+    if(id.indexOf("a:") === 0){
+      var l = (state.entries[d] || {}).snacks || [], i = +id.slice(2), x = l[i];
+      if(!x) return;
+      l.splice(i, 1);
+      undo = function(){ var l2 = state.entries[d].snacks = state.entries[d].snacks || []; l2.splice(Math.min(i, l2.length), 0, x); };
+    } else {
+      var E = lgEdits(d), k = id.slice(2), prev = E[k];
+      E[k] = Object.assign({}, prev || {}, { del:true });
+      undo = function(){ if(prev) E[k] = prev; else delete E[k]; };
+    }
+    save(); renderMenu();
+    toast("Запис видалено", "Скасувати", function(){ undo(); save(); renderMenu(); });
+  }
+
+  // ── аркуш «Змінити запис» ────────────────────────────────────
+  var lgEl = null, lgCur = null;
+  function lgFind(id){
+    var d = state.selectedDate;
+    if(id.indexOf("a:") === 0){
+      var s = ((state.entries[d] || {}).snacks || [])[+id.slice(2)];
+      return s ? { id:id, app:true, n:s.n, at:s.at || "", slot:s.slot || lgSlot({ kcal:sumItems([s]).kcal, at:s.at }),
+                   q:s.g || 100, u:s.sub ? "порц" : (s.u || "г"), per:s.sub ? 100 : 1, base:{ kcal:s.kcal, p:s.p, f:s.f, c:s.c }, k100:true } : null;
+    }
+    var k = id.slice(2), raw = FOOD && FOOD.days && FOOD.days[d], hit = null;
+    var seen = {};
+    ((raw && raw.items) || []).forEach(function(x){ var b = (x.at || "") + "|" + (x.n || ""); seen[b] = (seen[b] || 0) + 1; if(lgKey(x, seen[b] - 1) === k) hit = x; });
+    if(!hit) return null;
+    var e = (lgEdits(d))[k] || {};
+    return { id:id, app:false, n:e.n || hit.n, at:e.at != null ? e.at : (hit.at || ""), slot:e.slot || lgSlot({ t:hit.t, kcal:hit.kcal || 0, at:hit.at }),
+             q:e.m || 1, u:"порц", per:1, base:{ kcal:hit.kcal || 0, p:hit.p || 0, f:hit.f || 0, c:hit.c || 0 } };
+  }
+  function lgCalc(o, q){
+    var m = o.k100 ? q / 100 : q;
+    return { kcal:Math.round(o.base.kcal * m), p:Math.round(o.base.p * m), f:Math.round(o.base.f * m), c:Math.round(o.base.c * m) };
+  }
+  function lgEdit(id){
+    var o = lgFind(id); if(!o) return;
+    lgCur = o;
+    if(!lgEl){ lgEl = document.createElement("div"); lgEl.className = "rs"; lgEl.id = "lgSheet"; document.body.appendChild(lgEl); lgWire(); }
+    var qv = o.u === "порц" && o.k100 ? o.q / 100 : o.q;
+    lgEl.innerHTML = '<div class="rs-bg" data-lx="1"></div><div class="rs-s lg-s" role="dialog" aria-label="Змінити запис"><div class="grabber"></div>'
+      + '<div class="rs-hd"><div><b>Змінити запис</b><span>' + (o.app ? "записано в застосунку" : "з чату") + '</span></div>'
+      +   '<button class="rs-x" type="button" data-lx="1" aria-label="Закрити">✕</button></div>'
+      + '<label class="lg-f"><span>Що</span><input id="lgN" type="text" autocomplete="off" value="' + esc(o.n) + '"></label>'
+      + '<div class="lg-2"><label class="lg-f"><span>Скільки, ' + (o.u === "порц" ? "порцій" : esc(o.u)) + '</span><input id="lgQ" type="number" inputmode="decimal" step="any" min="0" value="' + (Math.round(qv * 100) / 100) + '"></label>'
+      +   '<label class="lg-f"><span>Час</span><input id="lgAt" type="time" value="' + esc(o.at) + '"></label></div>'
+      + '<div class="lg-f"><span>Прийом</span><div class="lg-seg">' + LG_SLOTS.map(function(sl){
+          return '<button type="button" data-ls="' + sl[0] + '"' + (o.slot === sl[0] ? ' class="on"' : '') + '>' + (sl[0] === "s" ? "Перекус" : sl[1]) + '</button>'; }).join("") + '</div></div>'
+      + '<div class="rp-kb lg-kb" id="lgKb"></div>'
+      + '<div class="lg-note">КБЖВ перераховуються від кількості. Запис до 300 ккал сам стає перекусом — окремої кнопки немає.</div>'
+      + '<div class="lg-b"><button class="lg-bd" type="button" data-lxdel="1">' + LG_BIN + 'Видалити</button><button class="lg-bs" type="button" data-lxok="1">Зберегти</button></div>'
+      + '</div>';
+    lgKb();
+    lgEl.classList.add("open"); lgEl.setAttribute("aria-hidden", "false"); document.body.classList.add("rlock");
+  }
+  function lgQ(){ var o = lgCur, v = parseFloat(String(document.getElementById("lgQ").value).replace(",", ".")); if(!(v >= 0)) v = 0; return o.u === "порц" && o.k100 ? v * 100 : v; }
+  function lgKb(){
+    var t = lgCalc(lgCur, lgQ());
+    document.getElementById("lgKb").innerHTML = '<div><span>ккал</span><b>' + t.kcal + '</b></div><div class="pp"><span>білок</span><b>' + t.p + '</b></div>'
+      + '<div><span>жири</span><b>' + t.f + '</b></div><div><span>вуглев.</span><b>' + t.c + '</b></div>';
+  }
+  function lgClose(){ if(!lgEl) return; lgEl.classList.remove("open"); lgEl.setAttribute("aria-hidden", "true"); document.body.classList.remove("rlock"); }
+  function lgWire(){
+    lgEl.addEventListener("input", function(e){ if(e.target.id === "lgQ") lgKb(); });
+    lgEl.addEventListener("click", function(e){
+      var b = e.target.closest("[data-lx],[data-ls],[data-lxdel],[data-lxok]"); if(!b) return;
+      if(b.dataset.lx){ lgClose(); return; }
+      if(b.dataset.ls){ lgCur.slot = b.dataset.ls; lgEl.querySelectorAll("[data-ls]").forEach(function(x){ x.classList.toggle("on", x === b); }); return; }
+      if(b.dataset.lxdel){ lgClose(); lgDelete(lgCur.id); return; }
+      if(b.dataset.lxok) lgSave();
+    });
+  }
+  function lgSave(){
+    var o = lgCur, d = state.selectedDate, n = document.getElementById("lgN").value.trim() || o.n;
+    var at = document.getElementById("lgAt").value || o.at, q = lgQ();
+    if(o.app){
+      var s = state.entries[d].snacks[+o.id.slice(2)];
+      s.n = n; s.at = at; s.slot = o.slot; s.g = Math.round(q * 100) / 100;
+      if(s.sub) s.sub = String(Math.round(q) / 100).replace(".", ",") + " порц.";
+    } else {
+      var E = lgEdits(d), k = o.id.slice(2);
+      E[k] = { n:n, at:at, slot:o.slot, m:Math.round(q * 100) / 100 };
+    }
+    save(); lgClose(); renderMenu();
+    toast("Запис змінено");
+  }
+
+  // Свайп ліворуч по рядку відкриває «Видалити».
+  (function(){
+    var row = null, x0 = 0, y0 = 0, dx = 0, lock = null;
+    var mb = document.getElementById("mnBody");
+    mb.addEventListener("touchstart", function(e){
+      var sw = e.target.closest(".lg-sw"); if(!sw || e.target.closest(".lg-del")) return;
+      document.querySelectorAll(".lg-sw.open").forEach(function(o){ if(o !== sw) o.classList.remove("open"); });
+      row = sw; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = null;
+    }, { passive:true });
+    mb.addEventListener("touchmove", function(e){
+      if(!row) return;
+      var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if(lock == null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) lock = Math.abs(mx) > Math.abs(my);
+      if(!lock) return;
+      dx = mx;
+      var base = row.classList.contains("open") ? -104 : 0;
+      row.querySelector(".lg-r").style.transform = "translateX(" + Math.min(0, Math.max(-104, base + dx)) + "px)";
+    }, { passive:true });
+    mb.addEventListener("touchend", function(){
+      if(!row) return;
+      var r = row.querySelector(".lg-r"); r.style.transform = "";
+      if(lock){ if(dx < -40) row.classList.add("open"); else if(dx > 40) row.classList.remove("open"); }
+      row = null;
+    });
+  })();
 
   // ── екран холодильника ────────────────────────────────────────
   var frEl = document.getElementById("fr"), frBody = document.getElementById("frBody");
@@ -4459,7 +4695,14 @@
     return list.length === 1 ? "Записав: " + one(list[0]) + " · " + t.kcal + " ккал · Б " + t.p + "."
          : "Записав " + list.length + " · " + t.kcal + " ккал · Б " + t.p + ": " + list.map(one).join(", ") + ".";
   }
-  function fdDone(msg, bad){ fdMsg = msg; fdBad = !!bad; fdBusy = false; renderMenu(); }
+  function fdDone(msg, bad){
+    if(fdBatch){ // ще є фото в черзі — збираємо відповіді й ідемо далі
+      if(msg) fdBatch.msgs.push(msg); if(bad){ fdBatch.bad = true; if(fdBatch.cur) fdBatch.fail.push(fdBatch.cur); }
+      fdBusy = false; fdImg = null; fdThumb = "";
+      setTimeout(fdNext, 0); return;
+    }
+    fdMsg = msg; fdBad = !!bad; fdBusy = false; renderMenu();
+  }
   function fdPush(d, list){
     if(!list.length) return;
     var en = state.entries[d] = state.entries[d] || {};
@@ -4659,29 +4902,72 @@
       fdDone(((ok.length ? fdSaid(ok) : "") + (miss.length ? " Не розпізнав: " + miss.join(", ") + "." : "")).trim(), !!miss.length);
     });
   }
+  // Поле запису: до 10 фото за раз (кожне можна прибрати до відправки),
+  // текст росте до 3 рядків, далі гортається всередині.
+  var FD_MAXPH = 10, fdImgs = [], fdBatch = null;
   function fdInHtml(){
     var cam = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
     var go  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-    var dis = fdBusy ? " disabled" : "";
-    return '<div class="fd-in">'
-      + '<button class="fd-ib" id="fdCam" aria-label="' + (fdImg ? "Прибрати фото" : "Фото етикетки") + '"' + dis + '>'
-      +   (fdThumb ? '<img src="' + fdThumb + '" alt="">' : cam) + '</button>'
-      + '<input type="text" id="fdIn" enterkeyhint="send" autocomplete="off" placeholder="'
-      +   (fdImg ? "Що це й скільки?" : "Що зʼїв і скільки?") + '" value="' + esc(fdText) + '"' + dis + '>'
-      + '<button class="fd-ib go" id="fdGo" aria-label="Записати"' + dis + '>' + go + '</button>'
-      + '</div><input type="file" id="fdFile" accept="image/*" hidden>'
-      + (fdMsg ? '<div class="fd-in-m' + (fdBad ? " bad" : "") + '">' + esc(fdMsg) + '</div>' : "");
+    var dis = fdBusy ? " disabled" : "", n = fdImgs.length;
+    var ph = n ? '<div class="fd-phs">' + fdImgs.map(function(p, i){
+          return '<span class="fd-ph"><img src="' + p.thumb + '" alt="">'
+            + (fdBusy ? '' : '<button type="button" data-phx="' + i + '" aria-label="Прибрати фото">✕</button>') + '</span>';
+        }).join("") + (n < FD_MAXPH && !fdBusy ? '<button class="fd-ph add" type="button" id="fdAdd" aria-label="Ще фото"><b>+</b>' + n + '/' + FD_MAXPH + '</button>' : '') + '</div>' : '';
+    return '<div class="fd-in2' + (n ? " has" : "") + '">' + ph
+      + '<div class="fd-in">'
+      + '<button class="fd-ib" id="fdCam" type="button" aria-label="Додати фото"' + (dis || (n >= FD_MAXPH ? " disabled" : "")) + '>' + cam + '</button>'
+      + '<textarea id="fdIn" rows="1" enterkeyhint="send" autocomplete="off" placeholder="'
+      +   (n ? "Що на фото й скільки?" : "Що зʼїв і скільки грамів?") + '"' + dis + '>' + esc(fdText) + '</textarea>'
+      + '<button class="fd-ib go" id="fdGo" type="button" aria-label="Записати"' + dis + '>' + go + '</button>'
+      + '</div></div><input type="file" id="fdFile" accept="image/*" multiple hidden>'
+      + (fdMsg ? '<div class="fd-in-m' + (fdBad ? " bad" : "") + '">' + esc(fdMsg) + '</div>'
+         : n ? '<div class="fd-in-m">' + n + ' фото з ' + FD_MAXPH + ' · ✕ прибирає фото, поки не натиснув ↑. Можна й без тексту.</div>' : "");
+  }
+  function fdGrow(){
+    var t = document.getElementById("fdIn"); if(!t) return;
+    t.style.height = "auto";
+    var lh = parseFloat(getComputedStyle(t).lineHeight) || 22, max = lh * 3 + 20;
+    t.style.height = Math.min(t.scrollHeight, max) + "px";
+    t.style.overflowY = t.scrollHeight > max ? "auto" : "hidden";
+  }
+  // Кілька фото — по черзі тим самим шляхом, що й одне; текст іде з першим.
+  function fdSend(){
+    if(fdBusy) return;
+    if(!fdImgs.length){ fdLog(); return; }
+    fdBatch = { left:fdImgs.slice(), n:fdImgs.length, msgs:[], bad:false, text:fdText, fail:[], cur:null };
+    fdImgs = [];
+    fdNext();
+  }
+  function fdNext(){
+    var b = fdBatch;
+    if(!b.left.length){
+      // Нерозпізнані фото лишаються в полі — можна дописати вагу й надіслати ще раз.
+      fdBatch = null; fdImgs = b.fail; if(b.fail.length) fdText = b.text;
+      fdDone(b.msgs.join(" "), b.bad); return;
+    }
+    var p = b.left.shift(), i = b.n - b.left.length;
+    b.cur = p;
+    fdImg = p.img; fdThumb = p.thumb; fdText = i === 1 ? b.text : "";
+    fdLog();
+    if(fdBusy && b.n > 1){ fdMsg = "Читаю фото " + i + " з " + b.n + "…"; renderMenu(); }
   }
   document.addEventListener("keydown", function(e){
-    if(e.target && e.target.id === "fdIn" && e.key === "Enter"){ e.preventDefault(); fdLog(); }
+    if(e.target && e.target.id === "fdIn" && e.key === "Enter" && !e.shiftKey){ e.preventDefault(); fdSend(); }
   });
-  document.addEventListener("input", function(e){ if(e.target && e.target.id === "fdIn") fdText = e.target.value; });
+  document.addEventListener("input", function(e){ if(e.target && e.target.id === "fdIn"){ fdText = e.target.value; fdGrow(); } });
   document.addEventListener("change", function(e){
-    if(!e.target || e.target.id !== "fdFile" || !e.target.files[0]) return;
-    shrink(e.target.files[0]).then(function(img){
-      fdImg = img; fdThumb = "data:" + img.media + ";base64," + img.data; fdMsg = ""; fdText = ""; renderMenu();
-      var i = document.getElementById("fdIn"); if(i) i.focus();
-    }).catch(function(err){ fdDone("Фото не читається: " + err.message + ".", true); });
+    if(!e.target || e.target.id !== "fdFile" || !e.target.files.length) return;
+    var files = Array.prototype.slice.call(e.target.files, 0, FD_MAXPH - fdImgs.length);
+    var over = e.target.files.length > files.length;
+    e.target.value = "";
+    Promise.all(files.map(function(f){ return shrink(f).then(function(img){ return { img:img, thumb:"data:" + img.media + ";base64," + img.data }; }).catch(function(){ return null; }); }))
+      .then(function(l){
+        var ok = l.filter(Boolean);
+        fdImgs = fdImgs.concat(ok); fdMsg = ""; fdBad = false;
+        if(ok.length < l.length){ fdMsg = "Частина фото не читається — їх пропустив."; fdBad = true; }
+        else if(over){ fdMsg = "Максимум " + FD_MAXPH + " фото за раз — зайві не додав."; fdBad = true; }
+        renderMenu();
+      });
   });
 
   // Тренування відмічається вже ПІСЛЯ залу, а меню потрібне до нього —
@@ -4920,7 +5206,7 @@
                       : ii(BMR) + ' ккал') + '</div>';
     }
     // Записане в застосунку — у тій самій картці «Зʼїдено», поле вводу — під нею.
-    h += foodLogHtml(foodDay(state.selectedDate), en.snacks);
+    h += foodLogHtml(foodDay(state.selectedDate));
     h += fdInHtml();
     if(mn && mn.note) h += '<div class="mn-note">' + esc(mn.note) + '</div>';
 
@@ -4958,6 +5244,7 @@
     if(meals.length) h += moreBtn("Меню з холодильника", meals);
 
     box.innerHTML = h;
+    fdGrow();
     var sd = state.selectedDate, td = todayStr();
     document.getElementById("mnDayT").textContent = sd === td ? "сьогодні" : sd < td ? "минуле" : "план";
   }
@@ -4974,12 +5261,13 @@
     if(b.id === "mnFridge"){ frOpen(); return; }
     if(b.id === "mnGen"){ mnGenerate(); return; }
     if(b.id === "mnSnack"){ mnAddSnack(); return; }
-    if(b.id === "fdGo"){ fdLog(); return; }
-    if(b.id === "fdCam"){
-      if(fdImg){ fdImg = null; fdThumb = ""; renderMenu(); }
-      else document.getElementById("fdFile").click();
-      return;
-    }
+    if(b.id === "fdGo"){ fdSend(); return; }
+    if(b.id === "fdAdd"){ document.getElementById("fdFile").click(); return; }
+    if(b.dataset.phx != null){ fdImgs.splice(+b.dataset.phx, 1); fdMsg = ""; renderMenu(); return; }
+    if(b.dataset.lgmore){ lgOpen = !lgOpen; renderMenu(); return; }
+    if(b.dataset.lged){ lgEdit(b.dataset.lged); return; }
+    if(b.dataset.lgdel){ lgDelete(b.dataset.lgdel); return; }
+    if(b.id === "fdCam"){ document.getElementById("fdFile").click(); return; }
 
     if(b.dataset.eat){
       var en = entry();
