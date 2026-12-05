@@ -1503,6 +1503,22 @@
   .rs-s.lg-s{top:auto;max-height:calc(100% - 48px)}
   .pg-hd-t b,.fr-hd-t b{font-weight:400;letter-spacing:-.03em}
   .pg-hd-t span,.fr-hd-t span{font-weight:400;font-size:14px}
+  /* ── Етап 4: холодильник ─────────────────────────────────── */
+  .fr-q{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;margin-bottom:10px;border-radius:999px;background:#212121;border:1px solid var(--line2);color:var(--muted)}
+  .fr-q svg{width:18px;height:18px;flex:none}
+  .fr-q input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;outline:none}
+  .fr-qn{padding:16px 4px;color:var(--muted);font-size:15px}
+  .fr-item{border-radius:20px;padding:14px 16px}
+  .fr-item-t b{font-weight:400;font-size:16px}
+  .fr-item-t span{font-weight:400;font-size:13px}
+  .fr-ask{border-radius:22px}
+  .fr-ask-n{font-weight:500}
+  .fr-ask-b button,.fr-one-b button{min-height:48px;border-radius:999px;font-size:16px;font-weight:500}
+  .fr-foot .mn-btn{min-height:52px;border-radius:999px;font-size:16px;font-weight:500}
+  .fr-foot .mn-btn:not(.main){background:#212121;border:1px solid var(--line2);color:var(--ink)}
+  body[data-view="fridge"] .toast{bottom:calc(172px + env(safe-area-inset-bottom))}
+  .fr-sync b{font-weight:500}
+  .fr-sync span{font-weight:400}
 </style>
 </head>
 <body data-view="home">
@@ -4056,8 +4072,14 @@
       h += '<div class="mn-empty">Поки порожньо.<br>Натисни «Фото пачкою» і зніми те, що лежить у холодильнику — я розпізнаю назву й КБЖВ.</div>';
     }
 
+    // Пошук — коли продуктів більше п'яти; фільтрує без перемальовування, щоб не губився фокус.
+    if(FR.length > 5){
+      h += '<label class="fr-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
+         + '<input id="frQ" type="search" autocomplete="off" placeholder="Пошук у холодильнику" value="' + esc(frQ) + '"></label>'
+         + '<div class="fr-qn" id="frQn" hidden>Нічого не знайшов.</div>';
+    }
     FR.forEach(function(x, i){
-      h += '<div class="fr-item">'
+      h += '<div class="fr-item" data-n="' + esc(fdNorm(x.n)) + '">'
          +   '<div class="fr-item-t"><b>' + esc(x.n) + '</b>'
          +     '<span>' + x.kcal + ' ккал · Б' + x.p + ' Ж' + x.f + ' В' + x.c + ' / 100 г</span></div>'
          +   (x.src === "est" ? '<span class="fr-est">оцінка</span>' : "")
@@ -4066,6 +4088,7 @@
     });
 
     frBody.innerHTML = h;
+    frFilter();
     if(frOne){
       var ta = document.getElementById("frName");
       if(ta){ ta.value = frOne.name || ""; if(frOne.focus){ frOne.focus = false; ta.focus(); } }
@@ -4081,7 +4104,16 @@
 
   // Текст живе в обʼєкті, а не лише в полі: frPaint перемальовує список
   // на кожну подію, і без цього введене зникало б.
+  var frQ = "";
+  function frFilter(){
+    var q = fdNorm(frQ), n = 0;
+    frBody.querySelectorAll(".fr-item").forEach(function(el){
+      var on = !q || el.getAttribute("data-n").indexOf(q) >= 0; el.hidden = !on; if(on) n++;
+    });
+    var nn = document.getElementById("frQn"); if(nn) nn.hidden = !(q && !n);
+  }
   frBody.addEventListener("input", function(e){
+    if(e.target.id === "frQ"){ frQ = e.target.value; frFilter(); return; }
     if(e.target.id === "frName" && frOne) frOne.name = e.target.value;
   });
 
@@ -4093,7 +4125,9 @@
     if(b.id === "frOneX"){ frOne = null; frPaint(); return; }
     if(b.id === "frOneGo"){ frOneSend(); return; }
     if(b.dataset.del != null){
-      FR.splice(+b.dataset.del, 1); frSave(); frPaint(); renderMenu(); return;
+      var di = +b.dataset.del, dx = FR.splice(di, 1)[0]; frSave(); frPaint(); renderMenu();
+      if(dx) toast("Прибрав «" + dx.n + "»", "Скасувати", function(){ FR.splice(Math.min(di, FR.length), 0, dx); frSave(); frPaint(); renderMenu(); });
+      return;
     }
     if(b.dataset.yes != null){
       var a = frAsk.splice(+b.dataset.yes, 1)[0];
