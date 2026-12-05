@@ -1435,6 +1435,32 @@
   .fd-ph.add{border:1px dashed #555;background:none;color:var(--ink2);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
   .fd-ph.add b{font-size:20px;font-weight:300;line-height:1}
   .fd-in-m{font-size:13px;font-weight:400}
+  /* ── Етап 3: ШІ-тренер за макетом ───────────────────────── */
+  .ai-hd{border-bottom:0}
+  .ai-av{border-radius:50%;background:var(--green);color:#000}
+  .ai-hd-t b{font-size:18px;font-weight:500}
+  .ai-hd-t span{font-size:13px;font-weight:400}
+  .ai-x{width:44px;height:44px;background:#212121;border-color:var(--line2);color:var(--ink)}
+  .ai-ctx{flex:none;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;border-bottom:1px solid var(--line);scrollbar-width:none}
+  .ai-ctx::-webkit-scrollbar{display:none}
+  .ai-ctx span{flex:none;height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#191919;border:1px solid var(--line);font-size:13px;color:var(--ink2);white-space:nowrap}
+  .ai-ctx b{color:var(--accent);font-weight:500}
+  .ai-msg{font-size:16px;font-weight:400;line-height:1.45;padding:12px 16px;border-radius:20px}
+  .ai-msg.me{background:#F2F2F2;color:#000;font-weight:400;border-bottom-right-radius:8px}
+  .ai-msg.bot{background:#191919;border-color:var(--line);border-bottom-left-radius:8px}
+  .ai-msg b{font-weight:600}
+  .ai-card{background:#191919;border-color:var(--line2);border-radius:22px;padding:16px}
+  .ai-card .h{color:var(--accent);letter-spacing:.04em;font-weight:500}
+  .ai-chg{font-size:15px;font-weight:400}
+  .ai-ok,.ai-no{font-size:16px;font-weight:500;min-height:48px;border-radius:999px}
+  .ai-ok{background:var(--green);color:#000;border-color:transparent}
+  .ai-no{background:#212121;color:var(--ink);border-color:var(--line2)}
+  .ai-chip{height:44px;padding:0 16px;font-size:15px;font-weight:400;color:var(--ink);background:#212121;border-color:var(--line2)}
+  .ai-in{border-top:0;padding-top:12px}
+  .ai-ta{font-size:16px;font-weight:400;background:#212121;border-color:var(--line2);border-radius:24px;padding:12px 18px;min-height:48px;max-height:calc(22px * 3 + 26px);line-height:22px}
+  .ai-ta:focus{border-color:#555}
+  .ai-send{width:48px;height:48px;background:var(--green);color:#000}
+  .ai-note{font-size:12px}
 </style>
 </head>
 <body data-view="home">
@@ -1590,9 +1616,10 @@
 <div class="ai" id="ai" aria-hidden="true">
   <div class="ai-hd">
     <div class="ai-av"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.4l1.75 5.15 5.15 1.75-5.15 1.75L11 16.2 9.25 11.05 4.1 9.3l5.15-1.75z"/><path d="M18.4 14.2l.72 2.08 2.08.72-2.08.72-.72 2.08-.72-2.08-2.08-.72 2.08-.72z"/></svg></div>
-    <div class="ai-hd-t"><b>ШІ-тренер</b><span>Ваги · повтори · відпочинок · баги</span></div>
+    <div class="ai-hd-t"><b>ШІ-тренер</b><span>знає твій день, програму й ваги</span></div>
     <button class="ai-x" id="aiX" aria-label="Закрити">✕</button>
   </div>
+  <div class="ai-ctx" id="aiCtx"></div>
   <div class="ai-log" id="aiLog"></div>
   <div class="ai-chips">
     <button class="ai-chip" data-q="Хочу підняти вагу — стало легко в ">Підняти вагу</button>
@@ -5498,7 +5525,17 @@
   }
 
   // ── відкриття / закриття ──────────────────────────────────────
+  // Рядок контексту під шапкою: день, калорії, білок — те, що тренер бачить разом із тобою.
+  function aiCtxPaint(){
+    var el = document.getElementById("aiCtx"); if(!el) return;
+    var sel = parseD(state.selectedDate), g = goal(), e = eatenToday();
+    var nf = function(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };
+    el.innerHTML = '<span>' + dLetters[(sel.getDay() + 6) % 7] + ', ' + sel.getDate() + ' ' + mNames[sel.getMonth()] + ' · ' + (isTrain() ? "зал" : "відпочинок") + '</span>'
+      + '<span>' + nf(e.kcal) + ' / ' + nf(g.kcal) + ' ккал</span>'
+      + '<span>Білок&nbsp;<b>' + e.p + '</b>/' + g.p + '</span>';
+  }
   function aiOpen(seed){
+    try{ aiCtxPaint(); }catch(err){}
     aiEl.classList.add("open"); aiEl.setAttribute("aria-hidden","false");
     document.body.classList.add("noscroll");
     aiFab.classList.remove("has");
