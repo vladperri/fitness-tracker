@@ -1623,7 +1623,12 @@
   .rp-credit{font-size:12px;color:var(--muted);margin-top:8px}
   .sk-tabs{scrollbar-width:none}
   .sk-tabs::-webkit-scrollbar,.sk-rng::-webkit-scrollbar{display:none}
-  .cal-day .tdot{opacity:0;width:5px;height:5px;bottom:6px;background:#91AA8C}
+  /* Крапка в потоці, а не абсолютна: так вміст (день, число, крапка) стоїть
+     по центру картки і зверху не лишається зайвої порожнечі. Без тренування
+     крапка прозора, але місце тримає — висота всіх днів однакова. */
+  .cal-day{padding:8px 0 9px;gap:4px}
+  .cal-day .tdot{position:static;transform:none;flex:none;margin-top:1px;opacity:0;width:5px;height:5px;background:#91AA8C}
+  @media (orientation:landscape) and (max-height:540px){ .cal-day{padding:6px 0 6px;gap:4px} .cal-day .tdot{width:4px;height:4px;margin-top:0} }
   .cal-day.done .tdot{opacity:1}
   .cal-day.today .tdot{opacity:0}
   .cal-day.today.done .tdot{opacity:1}
